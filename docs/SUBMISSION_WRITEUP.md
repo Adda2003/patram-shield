@@ -11,7 +11,7 @@ In Indian GST invoicing, DISCOM utility billing, and clinical pathology, a silen
 
 ## 2. Five-Layer Architecture
 
-`bharatgenai/Patram1.5-7B` remains the sole reader (no external OCR engine), wrapped in four lightweight verification layers built around OCR 3.0 and native abstention:
+`bharatgenai/Patram1.5-7B` remains the sole reader (no external OCR engine) inside a five-layer verification pipeline built around OCR 3.0 and native abstention:
 
 1. Layer 0 (Scan Telemetry, <20ms CPU) checks Laplacian blur, contrast, ink density, and skew to reject unreadable scans before GPU spend.
 2. Layer 1 (Patram 1.5 + White-Box Token Logprobs) runs greedy JSON decoding (`do_sample=False`, `output_scores=True`) and maps each JSON value span to exact `min_token_prob`, `min_top1_top2_margin` ($p_{(1)}-p_{(2)}$), and entropy, isolating single-digit ambiguity (`3` vs `8`) at zero extra GPU cost.
@@ -21,7 +21,7 @@ In Indian GST invoicing, DISCOM utility billing, and clinical pathology, a silen
 
 ## 3. Experimental Setup and A100-80GB Benchmarks
 
-All evaluation data contains zero real PII and was run on `1x NVIDIA A100-SXM4-80GB`: (1) `PatramSafe-India-90` (`scripts/generate_dataset.py`, 90 synthetic Indian GST/Electricity/Lab docs: 30 cal / 60 test = 250 / 500 fields across clean scans, 5 degradations, ink-smudged abstentions, and conflict traps); (2) public `CORD-v2` (`naver-clova-ix/cord-v2`, CC-BY-4.0, 100 receipts: 40 cal / 60 test = 160 / 240 fields; an optional online `DocVQA` loader also ships in `public_loaders.py`); and (3) a 4-way quantization sweep (`bf16`/`fp16`/`int8`/`nf4`) on 18 held-out test docs (150 fields) reusing the 250-field calibrated controller at transparent A100 pricing (`\$1.89/hr`).
+All evaluation data contains zero real PII and was run on `1x NVIDIA A100-SXM4-80GB`: (1) `PatramSafe-India-90` (`scripts/generate_dataset.py`, 90 synthetic Indian GST/Electricity/Lab docs: 30 cal / 60 test = 250 / 500 fields across clean scans, 5 degradations, ink-smudged abstentions, and conflict traps); (2) public `CORD-v2` (`naver-clova-ix/cord-v2`, CC-BY-4.0, 100 receipts: 40 cal / 60 test = 160 / 240 fields; an optional online `DocVQA` loader also ships in `public_loaders.py`); and (3) a 4-way quantization sweep (`bf16`/`fp16`/`int8`/`nf4`) on 18 held-out test docs (150 fields) reusing the 250-field calibrated controller at transparent A100 pricing (`$1.89/hr`).
 
 <!-- GPU_RESULTS_START -->
 **Hardware:** `1x NVIDIA A100-SXM4-80GB` | **Model:** `bharatgenai/Patram1.5-7B` (`bf16`) | **Run UTC:** `2026-12-23T02:26:27Z`
@@ -69,7 +69,7 @@ On `PatramSafe-India-90`, PatramShield cuts SER by 103x (`20.60%` down to `0.20%
 
 ## 4. Quantization, Failure Analysis, and Honest Limitations
 
-Skipping Patram 1.5's custom vision encoder, projector, `norm`, and `lm_head` layers via `llm_int8_skip_modules` stabilizes all 4 precisions (`bf16`/`fp16`/`int8`/`nf4`) at `0.00%` SER and `100%` selective accuracy. `bf16` (`16.48 GB`, `2.79s/pg`, `21.5 pg/min`, `\$1.46/1k`, `70.7%` auto) and `fp16` (`16.48 GB`, `2.82s/pg`, `\$1.48/1k`, `70.7%` auto) are fastest; `int8` (`10.67 GB`, `6.39s/pg`, `\$3.35/1k`, `68.0%` auto) and `nf4` (`13.59 GB`, `3.30s/pg`, `18.2 pg/min`, `\$1.73/1k`, `65.3%` auto) both fit on a single 16 GB T4 GPU (keeping the vision layers unquantized explains why VRAM sits above text-only 7B LLMs).
+Skipping Patram 1.5's custom vision encoder, projector, `norm`, and `lm_head` layers via `llm_int8_skip_modules` stabilizes all 4 precisions (`bf16`/`fp16`/`int8`/`nf4`) at `0.00%` SER and `100%` selective accuracy. `bf16` (`16.48 GB`, `2.79s/pg`, `21.5 pg/min`, `$1.46/1k`, `70.7%` auto) and `fp16` (`16.48 GB`, `2.82s/pg`, `$1.48/1k`, `70.7%` auto) are fastest; `int8` (`10.67 GB`, `6.39s/pg`, `$3.35/1k`, `68.0%` auto) and `nf4` (`13.59 GB`, `3.30s/pg`, `18.2 pg/min`, `$1.73/1k`, `65.3%` auto) both fit on a single 16 GB T4 GPU (keeping the vision layers unquantized explains why VRAM sits above text-only 7B LLMs).
 
 Free-text fields without algebraic invariants (`consumer_name`, or `CORD-v2` receipts lacking subtotal/tax) remain the hardest failure mode. On `CORD-v2`, `logprobs_and_conformal` (`11.7%` auto, `0.1623` AURC) edges out `full_patram_shield` (`10.4%` auto, `0.1873` AURC) because sparse algebraic anchors leave Layer 3 with fewer hard checks to confirm re-reads. On `PatramSafe-India-90`, `baseline_vanilla`'s `0.800` Unreadable Abstention F1 is an artifact of hallucinating wrong values across blurred scans (`SER=20.60%`, `FP=0` only because it barely abstains). PatramShield lifts Unreadable Abstention Recall from `0.667` to `0.889` while Layer 0 conservatively rejects badly blurred scans at 0 GPU cost (`Error-Det. F1 = 0.888` at Layer 2, `0.645` with full CRC).
 

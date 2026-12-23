@@ -8,7 +8,7 @@ Selective-prediction wrapper around BharatGen `bharatgenai/Patram1.5-7B` built f
 
 When an automated pipeline reads `Rs. 14,820.00` instead of `Rs. 14,280.00` on a GST invoice, flips a digit in a 15-character GSTIN, or outputs an abnormal haemoglobin value alongside a `NORMAL` flag, nothing downstream crashes. The JSON is valid and quietly corrupts ledgers, billing, or patient records. An explicit abstention is easy to route to human review; a silent error is not.
 
-PatramShield keeps `bharatgenai/Patram1.5-7B` as the sole document reader (no external OCR engine) and wraps it in five lightweight verification layers to keep the Silent Error Rate (SER) under an operator-chosen SLA $\alpha$ while keeping straight-through automation high.
+PatramShield keeps `bharatgenai/Patram1.5-7B` as the sole document reader (no external OCR engine) inside a five-layer verification pipeline to keep the Silent Error Rate (SER) under an operator-chosen SLA $\alpha$ while keeping straight-through automation high.
 
 ## How the 5-Layer Pipeline Works
 
