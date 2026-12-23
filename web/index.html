@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PatramShield — Zero-Silent-Error Audit Workbench</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>PatramShield</h1>
+        <p class="subtitle">Verifiable, Conformal Zero-Silent-Error Document Intelligence for BharatGen Patram 1.5 (7B)</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <span id="mode-badge" class="badge badge-neutral">Connecting...</span>
+      <span id="cal-badge" class="badge badge-neutral">CRC: --</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="audit">Document Audit Workbench</button>
+    <button class="tab-btn" data-tab="benchmarks">5-Layer Architecture &amp; GPU Benchmarks</button>
+  </nav>
+
+  <main class="container">
+    <section id="tab-audit" class="tab-panel active">
+      <div class="controls-bar card">
+        <div class="control-group">
+          <label for="sample-select">Synthetic Safe Benchmark Sample</label>
+          <select id="sample-select"></select>
+        </div>
+        <div class="control-group">
+          <label for="doc-type-select">Document Schema</label>
+          <select id="doc-type-select">
+            <option value="gst_invoice">Indian GST Invoice (Mod-36 + Arithmetic)</option>
+            <option value="electricity_bill">Indian Electricity Bill (Meter Math + Tariff)</option>
+            <option value="lab_report">Clinical Lab Report (Physiology + Flag Consistency)</option>
+            <option value="cord_receipt">CORD-v2 Receipt</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="alpha-slider">Target Silent Error SLA (&alpha;): <strong id="alpha-val">1.0%</strong></label>
+          <input id="alpha-slider" type="range" min="0.005" max="0.10" step="0.005" value="0.01" />
+        </div>
+        <div class="control-group upload-group">
+          <label for="file-input">Or Upload Document PNG/JPG</label>
+          <input id="file-input" type="file" accept="image/png,image/jpeg" />
+        </div>
+        <button id="run-btn" class="primary-btn">Run 5-Layer Audit</button>
+      </div>
+
+      <div id="notice-banner" class="notice hidden"></div>
+
+      <div class="workbench-grid">
+        <div class="left-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>Document Preview</h2>
+              <span id="doc-meta-tag" class="pill">--</span>
+            </div>
+            <div class="preview-wrap">
+              <img id="doc-preview" alt="Document preview" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Layer 0: Pre-Flight Scan Telemetry</h2>
+              <span id="scan-verdict" class="pill">--</span>
+            </div>
+            <div id="scan-metrics" class="telemetry-grid"></div>
+            <ul id="scan-issues" class="issues-list"></ul>
+          </div>
+        </div>
+
+        <div class="right-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>Conformal Routing Summary</h2>
+              <span id="tau-pill" class="pill">Threshold &tau;: --</span>
+            </div>
+            <div id="routing-summary" class="kpi-row"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Field-Level Extraction, Token Logprobs &amp; Escalation</h2>
+              <span id="timing-pill" class="pill">--</span>
+            </div>
+            <div class="table-scroll">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>Field</th>
+                    <th>Extracted Value</th>
+                    <th>Status</th>
+                    <th>Risk / Token Prob</th>
+                    <th>Audit Reason &amp; Re-Read Trace</th>
+                  </tr>
+                </thead>
+                <tbody id="fields-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Layer 2: Deterministic Checksum &amp; Invariant Checks</h2>
+            </div>
+            <div id="invariants-list" class="invariants-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-benchmarks" class="tab-panel">
+      <div class="card">
+        <h2>PatramShield 5-Layer Zero-Silent-Error Architecture</h2>
+        <div class="arch-flow">
+          <div class="arch-step"><strong>Layer 0</strong><span>Scan Quality Gate</span><small>Blur, skew, contrast, blank check (&lt;20ms CPU)</small></div>
+          <div class="arch-arrow">&rarr;</div>
+          <div class="arch-step"><strong>Layer 1</strong><span>Patram 1.5 + Logprobs</span><small>OCR 3.0 prompt + white-box min-prob &amp; top1-top2 margin</small></div>
+          <div class="arch-arrow">&rarr;</div>
+          <div class="arch-step"><strong>Layer 2</strong><span>Deterministic Verifiers</span><small>GSTIN Mod-36, GST/meter math, lab flag consistency</small></div>
+          <div class="arch-arrow">&rarr;</div>
+          <div class="arch-step"><strong>Layer 3</strong><span>Adaptive OCR 3.0 Re-Read</span><small>Targeted &amp; enhanced re-read on suspect fields only</small></div>
+          <div class="arch-arrow">&rarr;</div>
+          <div class="arch-step"><strong>Layer 4</strong><span>Split Conformal Risk Control</span><small>Finite-sample &alpha;-SER guarantee &amp; human routing</small></div>
+        </div>
+      </div>
+
+      <div class="card" id="benchmark-container">
+        <h2>Real GPU Benchmark Artifacts (bharatgenai/Patram1.5-7B)</h2>
+        <div id="benchmark-content">Loading benchmark artifacts...</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

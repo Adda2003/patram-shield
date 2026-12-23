@@ -1,0 +1,3923 @@
+{
+  "model_id": "bharatgenai/Patram1.5-7B",
+  "quantization": "bf16",
+  "backend": "hf",
+  "hardware": {
+    "platform": "Linux-5.14.0-570.12.1.el9_6.x86_64-x86_64-with-glibc2.34",
+    "python": "3.14.2",
+    "torch": "2.9.1+cu130",
+    "cuda_available": true,
+    "gpu_count": 1,
+    "gpu_name": "NVIDIA A100-SXM4-80GB"
+  },
+  "timestamp_utc": "2026-12-23T02:26:27Z",
+  "suites": {
+    "PatramSafe-India-90": {
+      "suite": "PatramSafe-India-90",
+      "target_ser_alpha": 0.01,
+      "ablations": {
+        "baseline_vanilla": {
+          "total_fields": 500,
+          "accepted_fields": 494,
+          "flagged_fields": 6,
+          "silent_errors": 103,
+          "silent_error_rate": 0.206,
+          "conditional_selective_risk": 0.2085,
+          "selective_accuracy": 0.7915,
+          "automation_rate": 0.988,
+          "human_review_rate": 0.012,
+          "answerable_accuracy": 0.83726,
+          "aurc": 0.18712,
+          "ece": 0.10582,
+          "abstention_precision": 1.0,
+          "abstention_recall": 0.6667,
+          "abstention_f1": 0.8,
+          "error_detection_precision": 1.0,
+          "error_detection_recall": 0.055,
+          "error_detection_f1": 0.1043,
+          "self_corrected_count": 0,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.002,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.026,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.052,
+              "selective_risk": 0.0385,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.078,
+              "selective_risk": 0.0513,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.104,
+              "selective_risk": 0.0385,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.128,
+              "selective_risk": 0.0625,
+              "overall_ser": 0.008,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.154,
+              "selective_risk": 0.1429,
+              "overall_ser": 0.022,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.18,
+              "selective_risk": 0.1556,
+              "overall_ser": 0.028,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.206,
+              "selective_risk": 0.2136,
+              "overall_ser": 0.044,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.232,
+              "selective_risk": 0.25,
+              "overall_ser": 0.058,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.256,
+              "selective_risk": 0.2266,
+              "overall_ser": 0.058,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.282,
+              "selective_risk": 0.2057,
+              "overall_ser": 0.058,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.308,
+              "selective_risk": 0.2078,
+              "overall_ser": 0.064,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.334,
+              "selective_risk": 0.2096,
+              "overall_ser": 0.07,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.36,
+              "selective_risk": 0.2222,
+              "overall_ser": 0.08,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.384,
+              "selective_risk": 0.2135,
+              "overall_ser": 0.082,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.41,
+              "selective_risk": 0.2195,
+              "overall_ser": 0.09,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.436,
+              "selective_risk": 0.2064,
+              "overall_ser": 0.09,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.462,
+              "selective_risk": 0.1991,
+              "overall_ser": 0.092,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.488,
+              "selective_risk": 0.1926,
+              "overall_ser": 0.094,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.512,
+              "selective_risk": 0.1875,
+              "overall_ser": 0.096,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.538,
+              "selective_risk": 0.2082,
+              "overall_ser": 0.112,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.564,
+              "selective_risk": 0.2305,
+              "overall_ser": 0.13,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.59,
+              "selective_risk": 0.2407,
+              "overall_ser": 0.142,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.616,
+              "selective_risk": 0.2305,
+              "overall_ser": 0.142,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.64,
+              "selective_risk": 0.2219,
+              "overall_ser": 0.142,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.666,
+              "selective_risk": 0.2132,
+              "overall_ser": 0.142,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.692,
+              "selective_risk": 0.2168,
+              "overall_ser": 0.15,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.718,
+              "selective_risk": 0.2228,
+              "overall_ser": 0.16,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.744,
+              "selective_risk": 0.2151,
+              "overall_ser": 0.16,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.768,
+              "selective_risk": 0.2083,
+              "overall_ser": 0.16,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.794,
+              "selective_risk": 0.204,
+              "overall_ser": 0.162,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.82,
+              "selective_risk": 0.2073,
+              "overall_ser": 0.17,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.846,
+              "selective_risk": 0.2128,
+              "overall_ser": 0.18,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.872,
+              "selective_risk": 0.2225,
+              "overall_ser": 0.194,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.896,
+              "selective_risk": 0.2165,
+              "overall_ser": 0.194,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.922,
+              "selective_risk": 0.2104,
+              "overall_ser": 0.194,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.948,
+              "selective_risk": 0.2046,
+              "overall_ser": 0.194,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.974,
+              "selective_risk": 0.2074,
+              "overall_ser": 0.202,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.218,
+              "overall_ser": 0.218,
+              "risk_threshold": 0.95
+            }
+          ],
+          "per_field": {
+            "amount_payable": {
+              "count": 20,
+              "raw_accuracy": 0.8235,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.8235
+            },
+            "bill_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.85
+            },
+            "buyer_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.7,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.3,
+              "selective_accuracy": 0.7
+            },
+            "cgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.25,
+              "selective_accuracy": 0.75
+            },
+            "consumer_name": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.9
+            },
+            "consumer_number": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.85
+            },
+            "due_date": {
+              "count": 40,
+              "raw_accuracy": 0.8974,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.125,
+              "selective_accuracy": 0.875
+            },
+            "fasting_glucose_mg_dl": {
+              "count": 20,
+              "raw_accuracy": 0.7895,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.2,
+              "selective_accuracy": 0.7895
+            },
+            "grand_total": {
+              "count": 20,
+              "raw_accuracy": 0.7778,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.3,
+              "selective_accuracy": 0.7
+            },
+            "haemoglobin_g_dl": {
+              "count": 20,
+              "raw_accuracy": 0.8667,
+              "automation_rate": 0.9,
+              "silent_error_rate": 0.25,
+              "selective_accuracy": 0.7222
+            },
+            "haemoglobin_status": {
+              "count": 20,
+              "raw_accuracy": 1.0,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.85
+            },
+            "hba1c_pct": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.9
+            },
+            "invoice_date": {
+              "count": 20,
+              "raw_accuracy": 0.95,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.95
+            },
+            "invoice_number": {
+              "count": 20,
+              "raw_accuracy": 0.8,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.2,
+              "selective_accuracy": 0.8
+            },
+            "line_item_count": {
+              "count": 20,
+              "raw_accuracy": 1.0,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "patient_code": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.85
+            },
+            "present_reading": {
+              "count": 20,
+              "raw_accuracy": 0.8824,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.25,
+              "selective_accuracy": 0.75
+            },
+            "previous_reading": {
+              "count": 20,
+              "raw_accuracy": 0.6471,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.45,
+              "selective_accuracy": 0.55
+            },
+            "report_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.85
+            },
+            "sample_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.85
+            },
+            "seller_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.5294,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.55,
+              "selective_accuracy": 0.45
+            },
+            "sgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.25,
+              "selective_accuracy": 0.75
+            },
+            "subtotal": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.25,
+              "selective_accuracy": 0.75
+            },
+            "units_consumed": {
+              "count": 20,
+              "raw_accuracy": 0.7647,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.35,
+              "selective_accuracy": 0.65
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 30,
+          "cal_fields": 0,
+          "conformal_threshold_tau": 0.2,
+          "conformal_thresholds_all": {
+            "0.005": 0.12,
+            "0.01": 0.2,
+            "0.02": 0.28,
+            "0.05": 0.4,
+            "0.10": 0.55
+          },
+          "escalation_doc_rate": 0.0,
+          "avg_gpu_calls_per_doc": 1.0,
+          "median_latency_ms": 3015.48,
+          "p95_latency_ms": 4413.75
+        },
+        "native_abstention": {
+          "total_fields": 500,
+          "accepted_fields": 468,
+          "flagged_fields": 32,
+          "silent_errors": 76,
+          "silent_error_rate": 0.152,
+          "conditional_selective_risk": 0.16239,
+          "selective_accuracy": 0.83761,
+          "automation_rate": 0.936,
+          "human_review_rate": 0.064,
+          "answerable_accuracy": 0.8394,
+          "aurc": 0.14471,
+          "ece": 0.05973,
+          "abstention_precision": 0.25,
+          "abstention_recall": 0.8889,
+          "abstention_f1": 0.3902,
+          "error_detection_precision": 1.0,
+          "error_detection_recall": 0.2963,
+          "error_detection_f1": 0.4571,
+          "self_corrected_count": 0,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.002,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.026,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.052,
+              "selective_risk": 0.0385,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.078,
+              "selective_risk": 0.0513,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.104,
+              "selective_risk": 0.0385,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.128,
+              "selective_risk": 0.0625,
+              "overall_ser": 0.008,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.154,
+              "selective_risk": 0.0649,
+              "overall_ser": 0.01,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.18,
+              "selective_risk": 0.1333,
+              "overall_ser": 0.024,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.206,
+              "selective_risk": 0.1845,
+              "overall_ser": 0.038,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.232,
+              "selective_risk": 0.1724,
+              "overall_ser": 0.04,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.256,
+              "selective_risk": 0.1562,
+              "overall_ser": 0.04,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.282,
+              "selective_risk": 0.1489,
+              "overall_ser": 0.042,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.308,
+              "selective_risk": 0.1558,
+              "overall_ser": 0.048,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.334,
+              "selective_risk": 0.1677,
+              "overall_ser": 0.056,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.36,
+              "selective_risk": 0.1667,
+              "overall_ser": 0.06,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.384,
+              "selective_risk": 0.1771,
+              "overall_ser": 0.068,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.41,
+              "selective_risk": 0.1659,
+              "overall_ser": 0.068,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.436,
+              "selective_risk": 0.1606,
+              "overall_ser": 0.07,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.462,
+              "selective_risk": 0.1558,
+              "overall_ser": 0.072,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.488,
+              "selective_risk": 0.1516,
+              "overall_ser": 0.074,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.512,
+              "selective_risk": 0.1523,
+              "overall_ser": 0.078,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.538,
+              "selective_risk": 0.1822,
+              "overall_ser": 0.098,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.564,
+              "selective_risk": 0.1773,
+              "overall_ser": 0.1,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.59,
+              "selective_risk": 0.1695,
+              "overall_ser": 0.1,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.616,
+              "selective_risk": 0.1623,
+              "overall_ser": 0.1,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.64,
+              "selective_risk": 0.1625,
+              "overall_ser": 0.104,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.666,
+              "selective_risk": 0.1682,
+              "overall_ser": 0.112,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.692,
+              "selective_risk": 0.1705,
+              "overall_ser": 0.118,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.718,
+              "selective_risk": 0.1643,
+              "overall_ser": 0.118,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.744,
+              "selective_risk": 0.1586,
+              "overall_ser": 0.118,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.768,
+              "selective_risk": 0.1562,
+              "overall_ser": 0.12,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.794,
+              "selective_risk": 0.1587,
+              "overall_ser": 0.126,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.82,
+              "selective_risk": 0.1707,
+              "overall_ser": 0.14,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.846,
+              "selective_risk": 0.1655,
+              "overall_ser": 0.14,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.872,
+              "selective_risk": 0.1606,
+              "overall_ser": 0.14,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.896,
+              "selective_risk": 0.1562,
+              "overall_ser": 0.14,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.922,
+              "selective_risk": 0.1605,
+              "overall_ser": 0.148,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.948,
+              "selective_risk": 0.173,
+              "overall_ser": 0.164,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.974,
+              "selective_risk": 0.1951,
+              "overall_ser": 0.19,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.216,
+              "overall_ser": 0.216,
+              "risk_threshold": 0.95
+            }
+          ],
+          "per_field": {
+            "amount_payable": {
+              "count": 20,
+              "raw_accuracy": 0.8235,
+              "automation_rate": 0.8,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.875
+            },
+            "bill_date": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9474
+            },
+            "buyer_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.7,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.25,
+              "selective_accuracy": 0.7368
+            },
+            "cgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.2,
+              "selective_accuracy": 0.7895
+            },
+            "consumer_name": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9474
+            },
+            "consumer_number": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.8947
+            },
+            "due_date": {
+              "count": 40,
+              "raw_accuracy": 0.9231,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9474
+            },
+            "fasting_glucose_mg_dl": {
+              "count": 20,
+              "raw_accuracy": 0.7895,
+              "automation_rate": 0.9,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.8333
+            },
+            "grand_total": {
+              "count": 20,
+              "raw_accuracy": 0.7778,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.25,
+              "selective_accuracy": 0.7368
+            },
+            "haemoglobin_g_dl": {
+              "count": 20,
+              "raw_accuracy": 0.8667,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.2,
+              "selective_accuracy": 0.7647
+            },
+            "haemoglobin_status": {
+              "count": 20,
+              "raw_accuracy": 0.9412,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.8421
+            },
+            "hba1c_pct": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9474
+            },
+            "invoice_date": {
+              "count": 20,
+              "raw_accuracy": 0.95,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "invoice_number": {
+              "count": 20,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.8421
+            },
+            "line_item_count": {
+              "count": 20,
+              "raw_accuracy": 1.0,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "patient_code": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.8947
+            },
+            "present_reading": {
+              "count": 20,
+              "raw_accuracy": 0.8824,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.2,
+              "selective_accuracy": 0.7895
+            },
+            "previous_reading": {
+              "count": 20,
+              "raw_accuracy": 0.6471,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.4,
+              "selective_accuracy": 0.5789
+            },
+            "report_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.8947
+            },
+            "sample_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.8947
+            },
+            "seller_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.5294,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.4,
+              "selective_accuracy": 0.5294
+            },
+            "sgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.2,
+              "selective_accuracy": 0.7895
+            },
+            "subtotal": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.2,
+              "selective_accuracy": 0.7895
+            },
+            "units_consumed": {
+              "count": 20,
+              "raw_accuracy": 0.7647,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.3,
+              "selective_accuracy": 0.6842
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 30,
+          "cal_fields": 0,
+          "conformal_threshold_tau": 0.2,
+          "conformal_thresholds_all": {
+            "0.005": 0.12,
+            "0.01": 0.2,
+            "0.02": 0.28,
+            "0.05": 0.4,
+            "0.10": 0.55
+          },
+          "escalation_doc_rate": 0.0,
+          "avg_gpu_calls_per_doc": 1.0,
+          "median_latency_ms": 3265.9,
+          "p95_latency_ms": 4353.31
+        },
+        "scan_and_invariants": {
+          "total_fields": 500,
+          "accepted_fields": 378,
+          "flagged_fields": 122,
+          "silent_errors": 12,
+          "silent_error_rate": 0.024,
+          "conditional_selective_risk": 0.03175,
+          "selective_accuracy": 0.96825,
+          "automation_rate": 0.756,
+          "human_review_rate": 0.244,
+          "answerable_accuracy": 0.81585,
+          "aurc": 0.03695,
+          "ece": 0.07077,
+          "abstention_precision": 0.1194,
+          "abstention_recall": 0.8889,
+          "abstention_f1": 0.2105,
+          "error_detection_precision": 0.877,
+          "error_detection_recall": 0.8992,
+          "error_detection_f1": 0.888,
+          "self_corrected_count": 0,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.002,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.026,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.052,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.078,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.104,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.128,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.154,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.18,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.206,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.232,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0387
+            },
+            {
+              "coverage": 0.256,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0442
+            },
+            {
+              "coverage": 0.282,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.308,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.334,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.36,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.384,
+              "selective_risk": 0.0104,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.41,
+              "selective_risk": 0.0098,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.436,
+              "selective_risk": 0.0092,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.462,
+              "selective_risk": 0.0087,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.488,
+              "selective_risk": 0.0082,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.512,
+              "selective_risk": 0.0078,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.538,
+              "selective_risk": 0.0074,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.564,
+              "selective_risk": 0.0071,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.59,
+              "selective_risk": 0.0068,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.616,
+              "selective_risk": 0.0065,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.64,
+              "selective_risk": 0.0063,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.666,
+              "selective_risk": 0.006,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.1163
+            },
+            {
+              "coverage": 0.692,
+              "selective_risk": 0.0058,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.1196
+            },
+            {
+              "coverage": 0.718,
+              "selective_risk": 0.0056,
+              "overall_ser": 0.004,
+              "risk_threshold": 0.1207
+            },
+            {
+              "coverage": 0.744,
+              "selective_risk": 0.0215,
+              "overall_ser": 0.016,
+              "risk_threshold": 0.1978
+            },
+            {
+              "coverage": 0.768,
+              "selective_risk": 0.0469,
+              "overall_ser": 0.036,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.794,
+              "selective_risk": 0.0705,
+              "overall_ser": 0.056,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.82,
+              "selective_risk": 0.0951,
+              "overall_ser": 0.078,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.846,
+              "selective_risk": 0.104,
+              "overall_ser": 0.088,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.872,
+              "selective_risk": 0.1261,
+              "overall_ser": 0.11,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.896,
+              "selective_risk": 0.1496,
+              "overall_ser": 0.134,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.922,
+              "selective_risk": 0.1735,
+              "overall_ser": 0.16,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.948,
+              "selective_risk": 0.1962,
+              "overall_ser": 0.186,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.974,
+              "selective_risk": 0.2177,
+              "overall_ser": 0.212,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.238,
+              "overall_ser": 0.238,
+              "risk_threshold": 1.0
+            }
+          ],
+          "per_field": {
+            "amount_payable": {
+              "count": 20,
+              "raw_accuracy": 0.8235,
+              "automation_rate": 0.8,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.875
+            },
+            "bill_date": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9474
+            },
+            "buyer_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.7,
+              "automation_rate": 0.7,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "cgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.7,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "consumer_name": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9474
+            },
+            "consumer_number": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.1,
+              "selective_accuracy": 0.8947
+            },
+            "due_date": {
+              "count": 40,
+              "raw_accuracy": 0.8718,
+              "automation_rate": 0.9,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9444
+            },
+            "fasting_glucose_mg_dl": {
+              "count": 20,
+              "raw_accuracy": 0.7895,
+              "automation_rate": 0.75,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "grand_total": {
+              "count": 20,
+              "raw_accuracy": 0.7778,
+              "automation_rate": 0.7,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "haemoglobin_g_dl": {
+              "count": 20,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.6,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "haemoglobin_status": {
+              "count": 20,
+              "raw_accuracy": 0.8235,
+              "automation_rate": 0.7,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "hba1c_pct": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "invoice_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "invoice_number": {
+              "count": 20,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9412
+            },
+            "line_item_count": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "patient_code": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "present_reading": {
+              "count": 20,
+              "raw_accuracy": 0.8824,
+              "automation_rate": 0.5,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9
+            },
+            "previous_reading": {
+              "count": 20,
+              "raw_accuracy": 0.6471,
+              "automation_rate": 0.5,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9
+            },
+            "report_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "sample_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "seller_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.5294,
+              "automation_rate": 0.45,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "sgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.7,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "subtotal": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.7,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "units_consumed": {
+              "count": 20,
+              "raw_accuracy": 0.7647,
+              "automation_rate": 0.5,
+              "silent_error_rate": 0.05,
+              "selective_accuracy": 0.9
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 30,
+          "cal_fields": 0,
+          "conformal_threshold_tau": 0.2,
+          "conformal_thresholds_all": {
+            "0.005": 0.12,
+            "0.01": 0.2,
+            "0.02": 0.28,
+            "0.05": 0.4,
+            "0.10": 0.55
+          },
+          "escalation_doc_rate": 0.0,
+          "avg_gpu_calls_per_doc": 0.883,
+          "median_latency_ms": 133.67,
+          "p95_latency_ms": 146.35
+        },
+        "logprobs_and_conformal": {
+          "total_fields": 500,
+          "accepted_fields": 251,
+          "flagged_fields": 249,
+          "silent_errors": 1,
+          "silent_error_rate": 0.002,
+          "conditional_selective_risk": 0.00398,
+          "selective_accuracy": 0.99602,
+          "automation_rate": 0.502,
+          "human_review_rate": 0.498,
+          "answerable_accuracy": 0.81585,
+          "aurc": 0.0365,
+          "ece": 0.04713,
+          "abstention_precision": 0.1194,
+          "abstention_recall": 0.8889,
+          "abstention_f1": 0.2105,
+          "error_detection_precision": 0.4739,
+          "error_detection_recall": 0.9916,
+          "error_detection_f1": 0.6413,
+          "self_corrected_count": 0,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.002,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0
+            },
+            {
+              "coverage": 0.026,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0
+            },
+            {
+              "coverage": 0.052,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0001
+            },
+            {
+              "coverage": 0.078,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0002
+            },
+            {
+              "coverage": 0.104,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0003
+            },
+            {
+              "coverage": 0.128,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0004
+            },
+            {
+              "coverage": 0.154,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0005
+            },
+            {
+              "coverage": 0.18,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0007
+            },
+            {
+              "coverage": 0.206,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0009
+            },
+            {
+              "coverage": 0.232,
+              "selective_risk": 0.0086,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0013
+            },
+            {
+              "coverage": 0.256,
+              "selective_risk": 0.0078,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0017
+            },
+            {
+              "coverage": 0.282,
+              "selective_risk": 0.0071,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0024
+            },
+            {
+              "coverage": 0.308,
+              "selective_risk": 0.0065,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0032
+            },
+            {
+              "coverage": 0.334,
+              "selective_risk": 0.006,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.004
+            },
+            {
+              "coverage": 0.36,
+              "selective_risk": 0.0056,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0056
+            },
+            {
+              "coverage": 0.384,
+              "selective_risk": 0.0052,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0071
+            },
+            {
+              "coverage": 0.41,
+              "selective_risk": 0.0049,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0096
+            },
+            {
+              "coverage": 0.436,
+              "selective_risk": 0.0046,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0117
+            },
+            {
+              "coverage": 0.462,
+              "selective_risk": 0.0043,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.015
+            },
+            {
+              "coverage": 0.488,
+              "selective_risk": 0.0041,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0183
+            },
+            {
+              "coverage": 0.512,
+              "selective_risk": 0.0039,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0216
+            },
+            {
+              "coverage": 0.538,
+              "selective_risk": 0.0037,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0248
+            },
+            {
+              "coverage": 0.564,
+              "selective_risk": 0.0035,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0281
+            },
+            {
+              "coverage": 0.59,
+              "selective_risk": 0.0034,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0346
+            },
+            {
+              "coverage": 0.616,
+              "selective_risk": 0.0032,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0404
+            },
+            {
+              "coverage": 0.64,
+              "selective_risk": 0.0031,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0521
+            },
+            {
+              "coverage": 0.666,
+              "selective_risk": 0.003,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0712
+            },
+            {
+              "coverage": 0.692,
+              "selective_risk": 0.0029,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.1023
+            },
+            {
+              "coverage": 0.718,
+              "selective_risk": 0.0084,
+              "overall_ser": 0.006,
+              "risk_threshold": 0.2129
+            },
+            {
+              "coverage": 0.744,
+              "selective_risk": 0.0161,
+              "overall_ser": 0.012,
+              "risk_threshold": 0.4894
+            },
+            {
+              "coverage": 0.768,
+              "selective_risk": 0.0469,
+              "overall_ser": 0.036,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.794,
+              "selective_risk": 0.0705,
+              "overall_ser": 0.056,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.82,
+              "selective_risk": 0.0951,
+              "overall_ser": 0.078,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.846,
+              "selective_risk": 0.104,
+              "overall_ser": 0.088,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.872,
+              "selective_risk": 0.1261,
+              "overall_ser": 0.11,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.896,
+              "selective_risk": 0.1496,
+              "overall_ser": 0.134,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.922,
+              "selective_risk": 0.1735,
+              "overall_ser": 0.16,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.948,
+              "selective_risk": 0.1962,
+              "overall_ser": 0.186,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.974,
+              "selective_risk": 0.2177,
+              "overall_ser": 0.212,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.238,
+              "overall_ser": 0.238,
+              "risk_threshold": 1.0
+            }
+          ],
+          "per_field": {
+            "amount_payable": {
+              "count": 20,
+              "raw_accuracy": 0.8235,
+              "automation_rate": 0.35,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "bill_date": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.6,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "buyer_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.7,
+              "automation_rate": 0.1,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "cgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.6,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "consumer_name": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.4,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "consumer_number": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.05,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "due_date": {
+              "count": 40,
+              "raw_accuracy": 0.8718,
+              "automation_rate": 0.725,
+              "silent_error_rate": 0.025,
+              "selective_accuracy": 0.9655
+            },
+            "fasting_glucose_mg_dl": {
+              "count": 20,
+              "raw_accuracy": 0.7895,
+              "automation_rate": 0.6,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "grand_total": {
+              "count": 20,
+              "raw_accuracy": 0.7778,
+              "automation_rate": 0.45,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "haemoglobin_g_dl": {
+              "count": 20,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.55,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "haemoglobin_status": {
+              "count": 20,
+              "raw_accuracy": 0.8235,
+              "automation_rate": 0.65,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "hba1c_pct": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.45,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "invoice_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.8,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "invoice_number": {
+              "count": 20,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.4,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "line_item_count": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "patient_code": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.35,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "present_reading": {
+              "count": 20,
+              "raw_accuracy": 0.8824,
+              "automation_rate": 0.45,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "previous_reading": {
+              "count": 20,
+              "raw_accuracy": 0.6471,
+              "automation_rate": 0.25,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "report_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.8,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "sample_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.75,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "seller_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.5294,
+              "automation_rate": 0.05,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "sgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.7,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "subtotal": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.5,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "units_consumed": {
+              "count": 20,
+              "raw_accuracy": 0.7647,
+              "automation_rate": 0.4,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 30,
+          "cal_fields": 250,
+          "conformal_threshold_tau": 0.02,
+          "conformal_thresholds_all": {
+            "0.005": 0.0014,
+            "0.01": 0.02,
+            "0.02": 0.3924,
+            "0.05": 0.95,
+            "0.1": 0.95
+          },
+          "escalation_doc_rate": 0.0,
+          "avg_gpu_calls_per_doc": 0.883,
+          "median_latency_ms": 133.36,
+          "p95_latency_ms": 145.44
+        },
+        "full_patram_shield": {
+          "total_fields": 500,
+          "accepted_fields": 255,
+          "flagged_fields": 245,
+          "silent_errors": 1,
+          "silent_error_rate": 0.002,
+          "conditional_selective_risk": 0.00392,
+          "selective_accuracy": 0.99608,
+          "automation_rate": 0.51,
+          "human_review_rate": 0.49,
+          "answerable_accuracy": 0.81799,
+          "aurc": 0.03561,
+          "ece": 0.04646,
+          "abstention_precision": 0.1176,
+          "abstention_recall": 0.8889,
+          "abstention_f1": 0.2078,
+          "error_detection_precision": 0.4776,
+          "error_detection_recall": 0.9915,
+          "error_detection_f1": 0.6446,
+          "self_corrected_count": 1,
+          "self_corrected_accurate_count": 1,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.002,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0
+            },
+            {
+              "coverage": 0.026,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0
+            },
+            {
+              "coverage": 0.052,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0001
+            },
+            {
+              "coverage": 0.078,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0001
+            },
+            {
+              "coverage": 0.104,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0003
+            },
+            {
+              "coverage": 0.128,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0004
+            },
+            {
+              "coverage": 0.154,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0005
+            },
+            {
+              "coverage": 0.18,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0006
+            },
+            {
+              "coverage": 0.206,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0009
+            },
+            {
+              "coverage": 0.232,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0012
+            },
+            {
+              "coverage": 0.256,
+              "selective_risk": 0.0078,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0015
+            },
+            {
+              "coverage": 0.282,
+              "selective_risk": 0.0071,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0021
+            },
+            {
+              "coverage": 0.308,
+              "selective_risk": 0.0065,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0031
+            },
+            {
+              "coverage": 0.334,
+              "selective_risk": 0.006,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0037
+            },
+            {
+              "coverage": 0.36,
+              "selective_risk": 0.0056,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0053
+            },
+            {
+              "coverage": 0.384,
+              "selective_risk": 0.0052,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0065
+            },
+            {
+              "coverage": 0.41,
+              "selective_risk": 0.0049,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0087
+            },
+            {
+              "coverage": 0.436,
+              "selective_risk": 0.0046,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0112
+            },
+            {
+              "coverage": 0.462,
+              "selective_risk": 0.0043,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0139
+            },
+            {
+              "coverage": 0.488,
+              "selective_risk": 0.0041,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0179
+            },
+            {
+              "coverage": 0.512,
+              "selective_risk": 0.0039,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0205
+            },
+            {
+              "coverage": 0.538,
+              "selective_risk": 0.0037,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0232
+            },
+            {
+              "coverage": 0.564,
+              "selective_risk": 0.0035,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0268
+            },
+            {
+              "coverage": 0.59,
+              "selective_risk": 0.0034,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0315
+            },
+            {
+              "coverage": 0.616,
+              "selective_risk": 0.0032,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0384
+            },
+            {
+              "coverage": 0.64,
+              "selective_risk": 0.0031,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0466
+            },
+            {
+              "coverage": 0.666,
+              "selective_risk": 0.003,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0633
+            },
+            {
+              "coverage": 0.692,
+              "selective_risk": 0.0029,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.0877
+            },
+            {
+              "coverage": 0.718,
+              "selective_risk": 0.0028,
+              "overall_ser": 0.002,
+              "risk_threshold": 0.1471
+            },
+            {
+              "coverage": 0.744,
+              "selective_risk": 0.0108,
+              "overall_ser": 0.008,
+              "risk_threshold": 0.3986
+            },
+            {
+              "coverage": 0.768,
+              "selective_risk": 0.0365,
+              "overall_ser": 0.028,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.794,
+              "selective_risk": 0.068,
+              "overall_ser": 0.054,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.82,
+              "selective_risk": 0.0951,
+              "overall_ser": 0.078,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.846,
+              "selective_risk": 0.104,
+              "overall_ser": 0.088,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.872,
+              "selective_risk": 0.1239,
+              "overall_ser": 0.108,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.896,
+              "selective_risk": 0.1473,
+              "overall_ser": 0.132,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.922,
+              "selective_risk": 0.1714,
+              "overall_ser": 0.158,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.948,
+              "selective_risk": 0.1941,
+              "overall_ser": 0.184,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 0.974,
+              "selective_risk": 0.2156,
+              "overall_ser": 0.21,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.236,
+              "overall_ser": 0.236,
+              "risk_threshold": 1.0
+            }
+          ],
+          "per_field": {
+            "amount_payable": {
+              "count": 20,
+              "raw_accuracy": 0.8235,
+              "automation_rate": 0.35,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "bill_date": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.6,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "buyer_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.7,
+              "automation_rate": 0.1,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "cgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.65,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "consumer_name": {
+              "count": 20,
+              "raw_accuracy": 0.9,
+              "automation_rate": 0.4,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "consumer_number": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.05,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "due_date": {
+              "count": 40,
+              "raw_accuracy": 0.8718,
+              "automation_rate": 0.725,
+              "silent_error_rate": 0.025,
+              "selective_accuracy": 0.9655
+            },
+            "fasting_glucose_mg_dl": {
+              "count": 20,
+              "raw_accuracy": 0.7895,
+              "automation_rate": 0.6,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "grand_total": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.5,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "haemoglobin_g_dl": {
+              "count": 20,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.55,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "haemoglobin_status": {
+              "count": 20,
+              "raw_accuracy": 0.8235,
+              "automation_rate": 0.65,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "hba1c_pct": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.45,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "invoice_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.8,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "invoice_number": {
+              "count": 20,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.4,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "line_item_count": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.85,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "patient_code": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.35,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "present_reading": {
+              "count": 20,
+              "raw_accuracy": 0.8824,
+              "automation_rate": 0.45,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "previous_reading": {
+              "count": 20,
+              "raw_accuracy": 0.6471,
+              "automation_rate": 0.25,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "report_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.8,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "sample_date": {
+              "count": 20,
+              "raw_accuracy": 0.85,
+              "automation_rate": 0.75,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "seller_gstin": {
+              "count": 20,
+              "raw_accuracy": 0.5294,
+              "automation_rate": 0.05,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "sgst_amount": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.75,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "subtotal": {
+              "count": 20,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.55,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "units_consumed": {
+              "count": 20,
+              "raw_accuracy": 0.7647,
+              "automation_rate": 0.4,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 30,
+          "cal_fields": 250,
+          "conformal_threshold_tau": 0.02,
+          "conformal_thresholds_all": {
+            "0.005": 0.0014,
+            "0.01": 0.02,
+            "0.02": 0.2529,
+            "0.05": 0.95,
+            "0.1": 0.95
+          },
+          "escalation_doc_rate": 0.5,
+          "avg_gpu_calls_per_doc": 1.55,
+          "median_latency_ms": 380.89,
+          "p95_latency_ms": 5460.71
+        }
+      },
+      "multi_alpha_calibration": [
+        {
+          "target_alpha": 0.005,
+          "conformal_threshold_tau": 0.0014,
+          "empirical_ser": 0.002,
+          "selective_accuracy": 0.99206,
+          "automation_rate": 0.252,
+          "silent_errors": 1,
+          "accepted_fields": 126,
+          "total_fields": 500,
+          "within_guarantee": true
+        },
+        {
+          "target_alpha": 0.01,
+          "conformal_threshold_tau": 0.02,
+          "empirical_ser": 0.002,
+          "selective_accuracy": 0.99608,
+          "automation_rate": 0.51,
+          "silent_errors": 1,
+          "accepted_fields": 255,
+          "total_fields": 500,
+          "within_guarantee": true
+        },
+        {
+          "target_alpha": 0.02,
+          "conformal_threshold_tau": 0.2529,
+          "empirical_ser": 0.006,
+          "selective_accuracy": 0.9918,
+          "automation_rate": 0.732,
+          "silent_errors": 3,
+          "accepted_fields": 366,
+          "total_fields": 500,
+          "within_guarantee": true
+        },
+        {
+          "target_alpha": 0.05,
+          "conformal_threshold_tau": 0.95,
+          "empirical_ser": 0.02,
+          "selective_accuracy": 0.97354,
+          "automation_rate": 0.756,
+          "silent_errors": 10,
+          "accepted_fields": 378,
+          "total_fields": 500,
+          "within_guarantee": true
+        }
+      ]
+    },
+    "CORD-v2": {
+      "suite": "CORD-v2",
+      "target_ser_alpha": 0.01,
+      "ablations": {
+        "baseline_vanilla": {
+          "total_fields": 240,
+          "accepted_fields": 202,
+          "flagged_fields": 38,
+          "silent_errors": 49,
+          "silent_error_rate": 0.20417,
+          "conditional_selective_risk": 0.24257,
+          "selective_accuracy": 0.75743,
+          "automation_rate": 0.84167,
+          "human_review_rate": 0.15833,
+          "answerable_accuracy": 0.83607,
+          "aurc": 0.23594,
+          "ece": 0.12623,
+          "abstention_precision": 1.0,
+          "abstention_recall": 0.6667,
+          "abstention_f1": 0.8,
+          "error_detection_precision": 1.0,
+          "error_detection_recall": 0.4368,
+          "error_detection_f1": 0.608,
+          "self_corrected_count": 0,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.0042,
+              "selective_risk": 1.0,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.0292,
+              "selective_risk": 0.4286,
+              "overall_ser": 0.0125,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.0542,
+              "selective_risk": 0.2308,
+              "overall_ser": 0.0125,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.0792,
+              "selective_risk": 0.2632,
+              "overall_ser": 0.0208,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1042,
+              "selective_risk": 0.24,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1292,
+              "selective_risk": 0.1935,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1542,
+              "selective_risk": 0.1622,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1792,
+              "selective_risk": 0.1395,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.2083,
+              "selective_risk": 0.12,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.2333,
+              "selective_risk": 0.1786,
+              "overall_ser": 0.0417,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.2583,
+              "selective_risk": 0.1935,
+              "overall_ser": 0.05,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.2833,
+              "selective_risk": 0.1765,
+              "overall_ser": 0.05,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.3083,
+              "selective_risk": 0.1892,
+              "overall_ser": 0.0583,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.3333,
+              "selective_risk": 0.1875,
+              "overall_ser": 0.0625,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.3583,
+              "selective_risk": 0.186,
+              "overall_ser": 0.0667,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.3833,
+              "selective_risk": 0.1957,
+              "overall_ser": 0.075,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.4125,
+              "selective_risk": 0.202,
+              "overall_ser": 0.0833,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.4375,
+              "selective_risk": 0.2286,
+              "overall_ser": 0.1,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.4625,
+              "selective_risk": 0.2252,
+              "overall_ser": 0.1042,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.4875,
+              "selective_risk": 0.2222,
+              "overall_ser": 0.1083,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.5125,
+              "selective_risk": 0.2276,
+              "overall_ser": 0.1167,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.5375,
+              "selective_risk": 0.2326,
+              "overall_ser": 0.125,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.5625,
+              "selective_risk": 0.2296,
+              "overall_ser": 0.1292,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.5875,
+              "selective_risk": 0.227,
+              "overall_ser": 0.1333,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.6167,
+              "selective_risk": 0.25,
+              "overall_ser": 0.1542,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.6417,
+              "selective_risk": 0.2468,
+              "overall_ser": 0.1583,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.6667,
+              "selective_risk": 0.2375,
+              "overall_ser": 0.1583,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.6917,
+              "selective_risk": 0.241,
+              "overall_ser": 0.1667,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.7167,
+              "selective_risk": 0.2442,
+              "overall_ser": 0.175,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.7417,
+              "selective_risk": 0.2416,
+              "overall_ser": 0.1792,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.7667,
+              "selective_risk": 0.2391,
+              "overall_ser": 0.1833,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.7917,
+              "selective_risk": 0.2368,
+              "overall_ser": 0.1875,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.8208,
+              "selective_risk": 0.2386,
+              "overall_ser": 0.1958,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.8458,
+              "selective_risk": 0.2463,
+              "overall_ser": 0.2083,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8708,
+              "selective_risk": 0.2679,
+              "overall_ser": 0.2333,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8958,
+              "selective_risk": 0.2884,
+              "overall_ser": 0.2583,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.9208,
+              "selective_risk": 0.3077,
+              "overall_ser": 0.2833,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.9458,
+              "selective_risk": 0.326,
+              "overall_ser": 0.3083,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.9708,
+              "selective_risk": 0.3433,
+              "overall_ser": 0.3333,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.3625,
+              "overall_ser": 0.3625,
+              "risk_threshold": 0.95
+            }
+          ],
+          "per_field": {
+            "line_item_count": {
+              "count": 60,
+              "raw_accuracy": 0.85,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.85
+            },
+            "subtotal": {
+              "count": 60,
+              "raw_accuracy": 0.8974,
+              "automation_rate": 0.8833,
+              "silent_error_rate": 0.3,
+              "selective_accuracy": 0.6604
+            },
+            "tax": {
+              "count": 60,
+              "raw_accuracy": 0.7917,
+              "automation_rate": 0.4833,
+              "silent_error_rate": 0.1667,
+              "selective_accuracy": 0.6552
+            },
+            "total": {
+              "count": 60,
+              "raw_accuracy": 0.8,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.2,
+              "selective_accuracy": 0.8
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 40,
+          "cal_fields": 0,
+          "conformal_threshold_tau": 0.2,
+          "conformal_thresholds_all": {
+            "0.005": 0.12,
+            "0.01": 0.2,
+            "0.02": 0.28,
+            "0.05": 0.4,
+            "0.10": 0.55
+          },
+          "escalation_doc_rate": 0.0,
+          "avg_gpu_calls_per_doc": 1.0,
+          "median_latency_ms": 1235.16,
+          "p95_latency_ms": 1505.33
+        },
+        "native_abstention": {
+          "total_fields": 240,
+          "accepted_fields": 198,
+          "flagged_fields": 42,
+          "silent_errors": 46,
+          "silent_error_rate": 0.19167,
+          "conditional_selective_risk": 0.23232,
+          "selective_accuracy": 0.76768,
+          "automation_rate": 0.825,
+          "human_review_rate": 0.175,
+          "answerable_accuracy": 0.8306,
+          "aurc": 0.23511,
+          "ece": 0.11627,
+          "abstention_precision": 0.9762,
+          "abstention_recall": 0.7193,
+          "abstention_f1": 0.8283,
+          "error_detection_precision": 1.0,
+          "error_detection_recall": 0.4773,
+          "error_detection_f1": 0.6462,
+          "self_corrected_count": 0,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.0042,
+              "selective_risk": 1.0,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.0292,
+              "selective_risk": 0.4286,
+              "overall_ser": 0.0125,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.0542,
+              "selective_risk": 0.2308,
+              "overall_ser": 0.0125,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.0792,
+              "selective_risk": 0.2632,
+              "overall_ser": 0.0208,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1042,
+              "selective_risk": 0.24,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1292,
+              "selective_risk": 0.1935,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1542,
+              "selective_risk": 0.1622,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1792,
+              "selective_risk": 0.1395,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.2083,
+              "selective_risk": 0.16,
+              "overall_ser": 0.0333,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.2333,
+              "selective_risk": 0.1964,
+              "overall_ser": 0.0458,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.2583,
+              "selective_risk": 0.2097,
+              "overall_ser": 0.0542,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.2833,
+              "selective_risk": 0.1912,
+              "overall_ser": 0.0542,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.3083,
+              "selective_risk": 0.2027,
+              "overall_ser": 0.0625,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.3333,
+              "selective_risk": 0.2,
+              "overall_ser": 0.0667,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.3583,
+              "selective_risk": 0.186,
+              "overall_ser": 0.0667,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.3833,
+              "selective_risk": 0.1957,
+              "overall_ser": 0.075,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.4125,
+              "selective_risk": 0.1919,
+              "overall_ser": 0.0792,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.4375,
+              "selective_risk": 0.2095,
+              "overall_ser": 0.0917,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.4625,
+              "selective_risk": 0.2072,
+              "overall_ser": 0.0958,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.4875,
+              "selective_risk": 0.2051,
+              "overall_ser": 0.1,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.5125,
+              "selective_risk": 0.2114,
+              "overall_ser": 0.1083,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.5375,
+              "selective_risk": 0.2171,
+              "overall_ser": 0.1167,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.5625,
+              "selective_risk": 0.2074,
+              "overall_ser": 0.1167,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.5875,
+              "selective_risk": 0.227,
+              "overall_ser": 0.1333,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.6167,
+              "selective_risk": 0.2365,
+              "overall_ser": 0.1458,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.6417,
+              "selective_risk": 0.2273,
+              "overall_ser": 0.1458,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.6667,
+              "selective_risk": 0.2313,
+              "overall_ser": 0.1542,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.6917,
+              "selective_risk": 0.2289,
+              "overall_ser": 0.1583,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.7167,
+              "selective_risk": 0.2326,
+              "overall_ser": 0.1667,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.7417,
+              "selective_risk": 0.2303,
+              "overall_ser": 0.1708,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.7667,
+              "selective_risk": 0.2283,
+              "overall_ser": 0.175,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.7917,
+              "selective_risk": 0.2316,
+              "overall_ser": 0.1833,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.8208,
+              "selective_risk": 0.2284,
+              "overall_ser": 0.1875,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.8458,
+              "selective_risk": 0.2512,
+              "overall_ser": 0.2125,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8708,
+              "selective_risk": 0.2727,
+              "overall_ser": 0.2375,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8958,
+              "selective_risk": 0.293,
+              "overall_ser": 0.2625,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.9208,
+              "selective_risk": 0.3122,
+              "overall_ser": 0.2875,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.9458,
+              "selective_risk": 0.3304,
+              "overall_ser": 0.3125,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.9708,
+              "selective_risk": 0.3476,
+              "overall_ser": 0.3375,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.3667,
+              "overall_ser": 0.3667,
+              "risk_threshold": 0.95
+            }
+          ],
+          "per_field": {
+            "line_item_count": {
+              "count": 60,
+              "raw_accuracy": 0.8333,
+              "automation_rate": 0.9833,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.8475
+            },
+            "subtotal": {
+              "count": 60,
+              "raw_accuracy": 0.8974,
+              "automation_rate": 0.8667,
+              "silent_error_rate": 0.2833,
+              "selective_accuracy": 0.6731
+            },
+            "tax": {
+              "count": 60,
+              "raw_accuracy": 0.75,
+              "automation_rate": 0.45,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.6667
+            },
+            "total": {
+              "count": 60,
+              "raw_accuracy": 0.8167,
+              "automation_rate": 1.0,
+              "silent_error_rate": 0.1833,
+              "selective_accuracy": 0.8167
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 40,
+          "cal_fields": 0,
+          "conformal_threshold_tau": 0.2,
+          "conformal_thresholds_all": {
+            "0.005": 0.12,
+            "0.01": 0.2,
+            "0.02": 0.28,
+            "0.05": 0.4,
+            "0.10": 0.55
+          },
+          "escalation_doc_rate": 0.0,
+          "avg_gpu_calls_per_doc": 1.0,
+          "median_latency_ms": 1331.61,
+          "p95_latency_ms": 2061.66
+        },
+        "scan_and_invariants": {
+          "total_fields": 240,
+          "accepted_fields": 167,
+          "flagged_fields": 73,
+          "silent_errors": 37,
+          "silent_error_rate": 0.15417,
+          "conditional_selective_risk": 0.22156,
+          "selective_accuracy": 0.77844,
+          "automation_rate": 0.69583,
+          "human_review_rate": 0.30417,
+          "answerable_accuracy": 0.80874,
+          "aurc": 0.24204,
+          "ece": 0.1247,
+          "abstention_precision": 0.898,
+          "abstention_recall": 0.7719,
+          "abstention_f1": 0.8302,
+          "error_detection_precision": 0.7534,
+          "error_detection_recall": 0.5978,
+          "error_detection_f1": 0.6667,
+          "self_corrected_count": 0,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.0042,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0255
+            },
+            {
+              "coverage": 0.0292,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0516
+            },
+            {
+              "coverage": 0.0542,
+              "selective_risk": 0.3077,
+              "overall_ser": 0.0167,
+              "risk_threshold": 0.082
+            },
+            {
+              "coverage": 0.0792,
+              "selective_risk": 0.2105,
+              "overall_ser": 0.0167,
+              "risk_threshold": 0.085
+            },
+            {
+              "coverage": 0.1042,
+              "selective_risk": 0.2,
+              "overall_ser": 0.0208,
+              "risk_threshold": 0.089
+            },
+            {
+              "coverage": 0.1292,
+              "selective_risk": 0.1935,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.102
+            },
+            {
+              "coverage": 0.1542,
+              "selective_risk": 0.2162,
+              "overall_ser": 0.0333,
+              "risk_threshold": 0.1036
+            },
+            {
+              "coverage": 0.1792,
+              "selective_risk": 0.186,
+              "overall_ser": 0.0333,
+              "risk_threshold": 0.1089
+            },
+            {
+              "coverage": 0.2083,
+              "selective_risk": 0.22,
+              "overall_ser": 0.0458,
+              "risk_threshold": 0.1141
+            },
+            {
+              "coverage": 0.2333,
+              "selective_risk": 0.2143,
+              "overall_ser": 0.05,
+              "risk_threshold": 0.1185
+            },
+            {
+              "coverage": 0.2583,
+              "selective_risk": 0.2097,
+              "overall_ser": 0.0542,
+              "risk_threshold": 0.1224
+            },
+            {
+              "coverage": 0.2833,
+              "selective_risk": 0.2059,
+              "overall_ser": 0.0583,
+              "risk_threshold": 0.123
+            },
+            {
+              "coverage": 0.3083,
+              "selective_risk": 0.2162,
+              "overall_ser": 0.0667,
+              "risk_threshold": 0.1258
+            },
+            {
+              "coverage": 0.3333,
+              "selective_risk": 0.2,
+              "overall_ser": 0.0667,
+              "risk_threshold": 0.1273
+            },
+            {
+              "coverage": 0.3583,
+              "selective_risk": 0.2093,
+              "overall_ser": 0.075,
+              "risk_threshold": 0.1317
+            },
+            {
+              "coverage": 0.3833,
+              "selective_risk": 0.2065,
+              "overall_ser": 0.0792,
+              "risk_threshold": 0.1364
+            },
+            {
+              "coverage": 0.4125,
+              "selective_risk": 0.202,
+              "overall_ser": 0.0833,
+              "risk_threshold": 0.1399
+            },
+            {
+              "coverage": 0.4375,
+              "selective_risk": 0.2286,
+              "overall_ser": 0.1,
+              "risk_threshold": 0.1422
+            },
+            {
+              "coverage": 0.4625,
+              "selective_risk": 0.2252,
+              "overall_ser": 0.1042,
+              "risk_threshold": 0.144
+            },
+            {
+              "coverage": 0.4875,
+              "selective_risk": 0.2137,
+              "overall_ser": 0.1042,
+              "risk_threshold": 0.1507
+            },
+            {
+              "coverage": 0.5125,
+              "selective_risk": 0.2114,
+              "overall_ser": 0.1083,
+              "risk_threshold": 0.1566
+            },
+            {
+              "coverage": 0.5375,
+              "selective_risk": 0.2171,
+              "overall_ser": 0.1167,
+              "risk_threshold": 0.1594
+            },
+            {
+              "coverage": 0.5625,
+              "selective_risk": 0.2074,
+              "overall_ser": 0.1167,
+              "risk_threshold": 0.1706
+            },
+            {
+              "coverage": 0.5875,
+              "selective_risk": 0.2128,
+              "overall_ser": 0.125,
+              "risk_threshold": 0.1817
+            },
+            {
+              "coverage": 0.6167,
+              "selective_risk": 0.2095,
+              "overall_ser": 0.1292,
+              "risk_threshold": 0.2049
+            },
+            {
+              "coverage": 0.6417,
+              "selective_risk": 0.2078,
+              "overall_ser": 0.1333,
+              "risk_threshold": 0.2077
+            },
+            {
+              "coverage": 0.6667,
+              "selective_risk": 0.2125,
+              "overall_ser": 0.1417,
+              "risk_threshold": 0.2173
+            },
+            {
+              "coverage": 0.6917,
+              "selective_risk": 0.2229,
+              "overall_ser": 0.1542,
+              "risk_threshold": 0.2391
+            },
+            {
+              "coverage": 0.7167,
+              "selective_risk": 0.2442,
+              "overall_ser": 0.175,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7417,
+              "selective_risk": 0.2697,
+              "overall_ser": 0.2,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7667,
+              "selective_risk": 0.2935,
+              "overall_ser": 0.225,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7917,
+              "selective_risk": 0.3158,
+              "overall_ser": 0.25,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8208,
+              "selective_risk": 0.3401,
+              "overall_ser": 0.2792,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8458,
+              "selective_risk": 0.3596,
+              "overall_ser": 0.3042,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8708,
+              "selective_risk": 0.3732,
+              "overall_ser": 0.325,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.8958,
+              "selective_risk": 0.3674,
+              "overall_ser": 0.3292,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9208,
+              "selective_risk": 0.3665,
+              "overall_ser": 0.3375,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9458,
+              "selective_risk": 0.3656,
+              "overall_ser": 0.3458,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9708,
+              "selective_risk": 0.3648,
+              "overall_ser": 0.3542,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.3833,
+              "overall_ser": 0.3833,
+              "risk_threshold": 1.0
+            }
+          ],
+          "per_field": {
+            "line_item_count": {
+              "count": 60,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.95,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.8421
+            },
+            "subtotal": {
+              "count": 60,
+              "raw_accuracy": 0.8974,
+              "automation_rate": 0.7,
+              "silent_error_rate": 0.2333,
+              "selective_accuracy": 0.6667
+            },
+            "tax": {
+              "count": 60,
+              "raw_accuracy": 0.75,
+              "automation_rate": 0.3,
+              "silent_error_rate": 0.0833,
+              "selective_accuracy": 0.7222
+            },
+            "total": {
+              "count": 60,
+              "raw_accuracy": 0.7833,
+              "automation_rate": 0.8333,
+              "silent_error_rate": 0.15,
+              "selective_accuracy": 0.82
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 40,
+          "cal_fields": 0,
+          "conformal_threshold_tau": 0.2,
+          "conformal_thresholds_all": {
+            "0.005": 0.12,
+            "0.01": 0.2,
+            "0.02": 0.28,
+            "0.05": 0.4,
+            "0.10": 0.55
+          },
+          "escalation_doc_rate": 0.0,
+          "avg_gpu_calls_per_doc": 0.967,
+          "median_latency_ms": 147.48,
+          "p95_latency_ms": 203.79
+        },
+        "logprobs_and_conformal": {
+          "total_fields": 240,
+          "accepted_fields": 28,
+          "flagged_fields": 212,
+          "silent_errors": 1,
+          "silent_error_rate": 0.00417,
+          "conditional_selective_risk": 0.03571,
+          "selective_accuracy": 0.96429,
+          "automation_rate": 0.11667,
+          "human_review_rate": 0.88333,
+          "answerable_accuracy": 0.80874,
+          "aurc": 0.16233,
+          "ece": 0.12109,
+          "abstention_precision": 0.898,
+          "abstention_recall": 0.7719,
+          "abstention_f1": 0.8302,
+          "error_detection_precision": 0.4292,
+          "error_detection_recall": 0.9891,
+          "error_detection_f1": 0.5987,
+          "self_corrected_count": 0,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.0042,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0001
+            },
+            {
+              "coverage": 0.0292,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0108
+            },
+            {
+              "coverage": 0.0542,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0211
+            },
+            {
+              "coverage": 0.0792,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0279
+            },
+            {
+              "coverage": 0.1042,
+              "selective_risk": 0.0,
+              "overall_ser": 0.0,
+              "risk_threshold": 0.0347
+            },
+            {
+              "coverage": 0.1292,
+              "selective_risk": 0.0323,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.0426
+            },
+            {
+              "coverage": 0.1542,
+              "selective_risk": 0.027,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.0519
+            },
+            {
+              "coverage": 0.1792,
+              "selective_risk": 0.0698,
+              "overall_ser": 0.0125,
+              "risk_threshold": 0.0593
+            },
+            {
+              "coverage": 0.2083,
+              "selective_risk": 0.08,
+              "overall_ser": 0.0167,
+              "risk_threshold": 0.0636
+            },
+            {
+              "coverage": 0.2333,
+              "selective_risk": 0.0714,
+              "overall_ser": 0.0167,
+              "risk_threshold": 0.0695
+            },
+            {
+              "coverage": 0.2583,
+              "selective_risk": 0.0645,
+              "overall_ser": 0.0167,
+              "risk_threshold": 0.0774
+            },
+            {
+              "coverage": 0.2833,
+              "selective_risk": 0.0735,
+              "overall_ser": 0.0208,
+              "risk_threshold": 0.0834
+            },
+            {
+              "coverage": 0.3083,
+              "selective_risk": 0.0811,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.091
+            },
+            {
+              "coverage": 0.3333,
+              "selective_risk": 0.075,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.095
+            },
+            {
+              "coverage": 0.3583,
+              "selective_risk": 0.0698,
+              "overall_ser": 0.025,
+              "risk_threshold": 0.1052
+            },
+            {
+              "coverage": 0.3833,
+              "selective_risk": 0.0761,
+              "overall_ser": 0.0292,
+              "risk_threshold": 0.1143
+            },
+            {
+              "coverage": 0.4125,
+              "selective_risk": 0.0909,
+              "overall_ser": 0.0375,
+              "risk_threshold": 0.1198
+            },
+            {
+              "coverage": 0.4375,
+              "selective_risk": 0.0952,
+              "overall_ser": 0.0417,
+              "risk_threshold": 0.1286
+            },
+            {
+              "coverage": 0.4625,
+              "selective_risk": 0.0991,
+              "overall_ser": 0.0458,
+              "risk_threshold": 0.1336
+            },
+            {
+              "coverage": 0.4875,
+              "selective_risk": 0.1197,
+              "overall_ser": 0.0583,
+              "risk_threshold": 0.1476
+            },
+            {
+              "coverage": 0.5125,
+              "selective_risk": 0.122,
+              "overall_ser": 0.0625,
+              "risk_threshold": 0.1584
+            },
+            {
+              "coverage": 0.5375,
+              "selective_risk": 0.1163,
+              "overall_ser": 0.0625,
+              "risk_threshold": 0.184
+            },
+            {
+              "coverage": 0.5625,
+              "selective_risk": 0.1407,
+              "overall_ser": 0.0792,
+              "risk_threshold": 0.2079
+            },
+            {
+              "coverage": 0.5875,
+              "selective_risk": 0.156,
+              "overall_ser": 0.0917,
+              "risk_threshold": 0.2299
+            },
+            {
+              "coverage": 0.6167,
+              "selective_risk": 0.1689,
+              "overall_ser": 0.1042,
+              "risk_threshold": 0.3025
+            },
+            {
+              "coverage": 0.6417,
+              "selective_risk": 0.1883,
+              "overall_ser": 0.1208,
+              "risk_threshold": 0.3567
+            },
+            {
+              "coverage": 0.6667,
+              "selective_risk": 0.1875,
+              "overall_ser": 0.125,
+              "risk_threshold": 0.4573
+            },
+            {
+              "coverage": 0.6917,
+              "selective_risk": 0.2169,
+              "overall_ser": 0.15,
+              "risk_threshold": 0.6036
+            },
+            {
+              "coverage": 0.7167,
+              "selective_risk": 0.2442,
+              "overall_ser": 0.175,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7417,
+              "selective_risk": 0.2697,
+              "overall_ser": 0.2,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7667,
+              "selective_risk": 0.2935,
+              "overall_ser": 0.225,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7917,
+              "selective_risk": 0.3158,
+              "overall_ser": 0.25,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8208,
+              "selective_risk": 0.3401,
+              "overall_ser": 0.2792,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8458,
+              "selective_risk": 0.3596,
+              "overall_ser": 0.3042,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8708,
+              "selective_risk": 0.3732,
+              "overall_ser": 0.325,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.8958,
+              "selective_risk": 0.3674,
+              "overall_ser": 0.3292,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9208,
+              "selective_risk": 0.3665,
+              "overall_ser": 0.3375,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9458,
+              "selective_risk": 0.3656,
+              "overall_ser": 0.3458,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9708,
+              "selective_risk": 0.3648,
+              "overall_ser": 0.3542,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.3833,
+              "overall_ser": 0.3833,
+              "risk_threshold": 1.0
+            }
+          ],
+          "per_field": {
+            "line_item_count": {
+              "count": 60,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.1667,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "subtotal": {
+              "count": 60,
+              "raw_accuracy": 0.8974,
+              "automation_rate": 0.05,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "tax": {
+              "count": 60,
+              "raw_accuracy": 0.75,
+              "automation_rate": 0.05,
+              "silent_error_rate": 0.0167,
+              "selective_accuracy": 0.6667
+            },
+            "total": {
+              "count": 60,
+              "raw_accuracy": 0.7833,
+              "automation_rate": 0.2,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 40,
+          "cal_fields": 160,
+          "conformal_threshold_tau": 0.0403,
+          "conformal_thresholds_all": {
+            "0.005": 0.0,
+            "0.01": 0.0403,
+            "0.02": 0.0529,
+            "0.05": 0.0995,
+            "0.1": 0.1871
+          },
+          "escalation_doc_rate": 0.0,
+          "avg_gpu_calls_per_doc": 0.967,
+          "median_latency_ms": 146.69,
+          "p95_latency_ms": 204.11
+        },
+        "full_patram_shield": {
+          "total_fields": 240,
+          "accepted_fields": 25,
+          "flagged_fields": 215,
+          "silent_errors": 1,
+          "silent_error_rate": 0.00417,
+          "conditional_selective_risk": 0.04,
+          "selective_accuracy": 0.96,
+          "automation_rate": 0.10417,
+          "human_review_rate": 0.89583,
+          "answerable_accuracy": 0.80874,
+          "aurc": 0.18731,
+          "ece": 0.13462,
+          "abstention_precision": 0.8936,
+          "abstention_recall": 0.7368,
+          "abstention_f1": 0.8077,
+          "error_detection_precision": 0.4233,
+          "error_detection_recall": 0.9891,
+          "error_detection_f1": 0.5928,
+          "self_corrected_count": 1,
+          "self_corrected_accurate_count": 0,
+          "risk_coverage_curve": [
+            {
+              "coverage": 0.0042,
+              "selective_risk": 1.0,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.0
+            },
+            {
+              "coverage": 0.0292,
+              "selective_risk": 0.1429,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.0094
+            },
+            {
+              "coverage": 0.0542,
+              "selective_risk": 0.0769,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.0175
+            },
+            {
+              "coverage": 0.0792,
+              "selective_risk": 0.0526,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.0257
+            },
+            {
+              "coverage": 0.1042,
+              "selective_risk": 0.04,
+              "overall_ser": 0.0042,
+              "risk_threshold": 0.031
+            },
+            {
+              "coverage": 0.1292,
+              "selective_risk": 0.0645,
+              "overall_ser": 0.0083,
+              "risk_threshold": 0.0415
+            },
+            {
+              "coverage": 0.1542,
+              "selective_risk": 0.0541,
+              "overall_ser": 0.0083,
+              "risk_threshold": 0.0469
+            },
+            {
+              "coverage": 0.1792,
+              "selective_risk": 0.093,
+              "overall_ser": 0.0167,
+              "risk_threshold": 0.0554
+            },
+            {
+              "coverage": 0.2083,
+              "selective_risk": 0.08,
+              "overall_ser": 0.0167,
+              "risk_threshold": 0.063
+            },
+            {
+              "coverage": 0.2333,
+              "selective_risk": 0.0893,
+              "overall_ser": 0.0208,
+              "risk_threshold": 0.0679
+            },
+            {
+              "coverage": 0.2583,
+              "selective_risk": 0.0806,
+              "overall_ser": 0.0208,
+              "risk_threshold": 0.074
+            },
+            {
+              "coverage": 0.2833,
+              "selective_risk": 0.0735,
+              "overall_ser": 0.0208,
+              "risk_threshold": 0.0803
+            },
+            {
+              "coverage": 0.3083,
+              "selective_risk": 0.1081,
+              "overall_ser": 0.0333,
+              "risk_threshold": 0.0883
+            },
+            {
+              "coverage": 0.3333,
+              "selective_risk": 0.1,
+              "overall_ser": 0.0333,
+              "risk_threshold": 0.093
+            },
+            {
+              "coverage": 0.3583,
+              "selective_risk": 0.093,
+              "overall_ser": 0.0333,
+              "risk_threshold": 0.1044
+            },
+            {
+              "coverage": 0.3833,
+              "selective_risk": 0.0978,
+              "overall_ser": 0.0375,
+              "risk_threshold": 0.1118
+            },
+            {
+              "coverage": 0.4125,
+              "selective_risk": 0.101,
+              "overall_ser": 0.0417,
+              "risk_threshold": 0.118
+            },
+            {
+              "coverage": 0.4375,
+              "selective_risk": 0.1048,
+              "overall_ser": 0.0458,
+              "risk_threshold": 0.1271
+            },
+            {
+              "coverage": 0.4625,
+              "selective_risk": 0.1081,
+              "overall_ser": 0.05,
+              "risk_threshold": 0.13
+            },
+            {
+              "coverage": 0.4875,
+              "selective_risk": 0.1197,
+              "overall_ser": 0.0583,
+              "risk_threshold": 0.1423
+            },
+            {
+              "coverage": 0.5125,
+              "selective_risk": 0.1382,
+              "overall_ser": 0.0708,
+              "risk_threshold": 0.153
+            },
+            {
+              "coverage": 0.5375,
+              "selective_risk": 0.155,
+              "overall_ser": 0.0833,
+              "risk_threshold": 0.1584
+            },
+            {
+              "coverage": 0.5625,
+              "selective_risk": 0.163,
+              "overall_ser": 0.0917,
+              "risk_threshold": 0.1655
+            },
+            {
+              "coverage": 0.5875,
+              "selective_risk": 0.1631,
+              "overall_ser": 0.0958,
+              "risk_threshold": 0.1805
+            },
+            {
+              "coverage": 0.6167,
+              "selective_risk": 0.1757,
+              "overall_ser": 0.1083,
+              "risk_threshold": 0.2017
+            },
+            {
+              "coverage": 0.6417,
+              "selective_risk": 0.1818,
+              "overall_ser": 0.1167,
+              "risk_threshold": 0.2454
+            },
+            {
+              "coverage": 0.6667,
+              "selective_risk": 0.2,
+              "overall_ser": 0.1333,
+              "risk_threshold": 0.3082
+            },
+            {
+              "coverage": 0.6917,
+              "selective_risk": 0.2169,
+              "overall_ser": 0.15,
+              "risk_threshold": 0.5009
+            },
+            {
+              "coverage": 0.7167,
+              "selective_risk": 0.2442,
+              "overall_ser": 0.175,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7417,
+              "selective_risk": 0.2697,
+              "overall_ser": 0.2,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7667,
+              "selective_risk": 0.2935,
+              "overall_ser": 0.225,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.7917,
+              "selective_risk": 0.3158,
+              "overall_ser": 0.25,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8208,
+              "selective_risk": 0.3401,
+              "overall_ser": 0.2792,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8458,
+              "selective_risk": 0.3596,
+              "overall_ser": 0.3042,
+              "risk_threshold": 0.95
+            },
+            {
+              "coverage": 0.8708,
+              "selective_risk": 0.3732,
+              "overall_ser": 0.325,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.8958,
+              "selective_risk": 0.3674,
+              "overall_ser": 0.3292,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9208,
+              "selective_risk": 0.3665,
+              "overall_ser": 0.3375,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9458,
+              "selective_risk": 0.3656,
+              "overall_ser": 0.3458,
+              "risk_threshold": 0.98
+            },
+            {
+              "coverage": 0.9708,
+              "selective_risk": 0.3648,
+              "overall_ser": 0.3542,
+              "risk_threshold": 1.0
+            },
+            {
+              "coverage": 1.0,
+              "selective_risk": 0.3833,
+              "overall_ser": 0.3833,
+              "risk_threshold": 1.0
+            }
+          ],
+          "per_field": {
+            "line_item_count": {
+              "count": 60,
+              "raw_accuracy": 0.8,
+              "automation_rate": 0.1167,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "subtotal": {
+              "count": 60,
+              "raw_accuracy": 0.8974,
+              "automation_rate": 0.0833,
+              "silent_error_rate": 0.0167,
+              "selective_accuracy": 0.8
+            },
+            "tax": {
+              "count": 60,
+              "raw_accuracy": 0.75,
+              "automation_rate": 0.0333,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            },
+            "total": {
+              "count": 60,
+              "raw_accuracy": 0.7833,
+              "automation_rate": 0.1833,
+              "silent_error_rate": 0.0,
+              "selective_accuracy": 1.0
+            }
+          },
+          "test_docs": 60,
+          "cal_docs": 40,
+          "cal_fields": 160,
+          "conformal_threshold_tau": 0.0326,
+          "conformal_thresholds_all": {
+            "0.005": 0.0,
+            "0.01": 0.0326,
+            "0.02": 0.0497,
+            "0.05": 0.0911,
+            "0.1": 0.1785
+          },
+          "escalation_doc_rate": 0.6667,
+          "avg_gpu_calls_per_doc": 2.1,
+          "median_latency_ms": 837.45,
+          "p95_latency_ms": 3825.29
+        }
+      }
+    }
+  },
+  "quantization_benchmark": [
+    {
+      "quantization": "bf16",
+      "gpu": "1x NVIDIA A100-SXM4-80GB",
+      "gpu_hourly_usd": 1.89,
+      "peak_vram_gb": 16.48,
+      "median_latency_s": 2.789,
+      "p95_latency_s": 4.241,
+      "pages_per_min": 21.52,
+      "cost_per_1k_pages_measured_gpu_usd": 1.464,
+      "baseline_ser": 0.04667,
+      "patram_shield_ser": 0.0,
+      "patram_shield_automation_rate": 0.70667,
+      "patram_shield_selective_acc": 1.0
+    },
+    {
+      "quantization": "fp16",
+      "gpu": "1x NVIDIA A100-SXM4-80GB",
+      "gpu_hourly_usd": 1.89,
+      "peak_vram_gb": 16.48,
+      "median_latency_s": 2.822,
+      "p95_latency_s": 4.227,
+      "pages_per_min": 21.26,
+      "cost_per_1k_pages_measured_gpu_usd": 1.482,
+      "baseline_ser": 0.05333,
+      "patram_shield_ser": 0.0,
+      "patram_shield_automation_rate": 0.70667,
+      "patram_shield_selective_acc": 1.0
+    },
+    {
+      "quantization": "int8",
+      "gpu": "1x NVIDIA A100-SXM4-80GB",
+      "gpu_hourly_usd": 1.89,
+      "peak_vram_gb": 10.67,
+      "median_latency_s": 6.387,
+      "p95_latency_s": 9.894,
+      "pages_per_min": 9.39,
+      "cost_per_1k_pages_measured_gpu_usd": 3.353,
+      "baseline_ser": 0.04667,
+      "patram_shield_ser": 0.0,
+      "patram_shield_automation_rate": 0.68,
+      "patram_shield_selective_acc": 1.0
+    },
+    {
+      "quantization": "nf4",
+      "gpu": "1x NVIDIA A100-SXM4-80GB",
+      "gpu_hourly_usd": 1.89,
+      "peak_vram_gb": 13.59,
+      "median_latency_s": 3.303,
+      "p95_latency_s": 4.54,
+      "pages_per_min": 18.17,
+      "cost_per_1k_pages_measured_gpu_usd": 1.734,
+      "baseline_ser": 0.06667,
+      "patram_shield_ser": 0.0,
+      "patram_shield_automation_rate": 0.65333,
+      "patram_shield_selective_acc": 1.0
+    }
+  ],
+  "wall_clock_sec": 1858.28
+}

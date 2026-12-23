@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.env
+*.log
+.DS_Store
+.ipynb_checkpoints/
+data/public_cache/
+results/raw_pass1_cache/
