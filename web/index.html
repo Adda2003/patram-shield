@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PatramShield — Zero-Silent-Error Audit Workbench</title>
+  <title>PatramShield: Zero-Silent-Error Audit Workbench</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
       <div class="logo-dot"></div>
       <div>
         <h1>PatramShield</h1>
-        <p class="subtitle">Verifiable, Conformal Zero-Silent-Error Document Intelligence for BharatGen Patram 1.5 (7B)</p>
+        <p class="subtitle">Conformal selective-prediction wrapper for BharatGen Patram 1.5 (7B)</p>
       </div>
     </div>
     <div class="status-cluster">
@@ -30,7 +30,7 @@
     <section id="tab-audit" class="tab-panel active">
       <div class="controls-bar card">
         <div class="control-group">
-          <label for="sample-select">Synthetic Safe Benchmark Sample</label>
+          <label for="sample-select">Benchmark Sample (Synthetic, Zero-PII)</label>
           <select id="sample-select"></select>
         </div>
         <div class="control-group">
@@ -69,7 +69,7 @@
 
           <div class="card">
             <div class="card-header">
-              <h2>Layer 0: Pre-Flight Scan Telemetry</h2>
+              <h2>Layer 0: Scan Quality Telemetry</h2>
               <span id="scan-verdict" class="pill">--</span>
             </div>
             <div id="scan-metrics" class="telemetry-grid"></div>
@@ -109,7 +109,7 @@
 
           <div class="card">
             <div class="card-header">
-              <h2>Layer 2: Deterministic Checksum &amp; Invariant Checks</h2>
+              <h2>Layer 2: Deterministic Checksums &amp; Invariants</h2>
             </div>
             <div id="invariants-list" class="invariants-list"></div>
           </div>
@@ -119,7 +119,7 @@
 
     <section id="tab-benchmarks" class="tab-panel">
       <div class="card">
-        <h2>PatramShield 5-Layer Zero-Silent-Error Architecture</h2>
+        <h2>PatramShield 5-Layer Pipeline</h2>
         <div class="arch-flow">
           <div class="arch-step"><strong>Layer 0</strong><span>Scan Quality Gate</span><small>Blur, skew, contrast, blank check (&lt;20ms CPU)</small></div>
           <div class="arch-arrow">&rarr;</div>
@@ -134,8 +134,8 @@
       </div>
 
       <div class="card" id="benchmark-container">
-        <h2>Real GPU Benchmark Artifacts (bharatgenai/Patram1.5-7B)</h2>
-        <div id="benchmark-content">Loading benchmark artifacts...</div>
+        <h2>A100 GPU Benchmark Results (bharatgenai/Patram1.5-7B)</h2>
+        <div id="benchmark-content">Loading benchmark results...</div>
       </div>
     </section>
   </main>

@@ -1,39 +1,43 @@
 # PatramShield
 
-**Verifiable, Conformal Zero-Silent-Error Document Intelligence built around BharatGen `Patram1.5-7B`**
-
-*Submission for the Patram Innovision Hackathon by BharatGen — Track 3: Zero Silent Errors*
+Selective-prediction wrapper around BharatGen `bharatgenai/Patram1.5-7B` built for the Patram Innovision Hackathon (Track 3: Zero Silent Errors).
 
 ---
 
-## What PatramShield Solves
+## Why Silent Errors Matter
 
-In Indian enterprise workflows (GST invoicing, DISCOM utility billing, diagnostic lab reporting), a **silent error** — an extracted value that looks syntactically valid (`Rs. 14,820.00` instead of `Rs. 14,280.00`, a misread GSTIN digit, or an abnormal haemoglobin value passed with a conflicting `NORMAL` flag) — causes far more downstream harm than an explicit abstention.
+When an automated pipeline reads `Rs. 14,820.00` instead of `Rs. 14,280.00` on a GST invoice, flips a digit in a 15-character GSTIN, or outputs an abnormal haemoglobin value alongside a `NORMAL` flag, nothing downstream crashes. The JSON is valid and quietly corrupts ledgers, billing, or patient records. An explicit abstention is easy to route to human review; a silent error is not.
 
-**PatramShield** wraps BharatGen's open-weight vision-language foundation model (`bharatgenai/Patram1.5-7B`) in a **5-layer verifiable selective-prediction architecture** that controls the **Silent Error Rate (SER)** with distribution-free finite-sample guarantees while keeping human review overhead minimal:
+PatramShield keeps `bharatgenai/Patram1.5-7B` as the sole document reader (no external OCR engine) and wraps it in five lightweight verification layers to keep the Silent Error Rate (SER) under an operator-chosen SLA $\alpha$ while keeping straight-through automation high.
 
-1. **Layer 0 — Pre-Flight Scan Quality Gate (<20ms CPU):** Measures 2D Laplacian blur, contrast, clipping, foreground ink density, resolution, and coarse skew angle to fast-reject unreadable/blank scans before burning GPU tokens.
-2. **Layer 1 — Patram 1.5 OCR 3.0 + White-Box Token Logprobs:** Prompts `bharatgenai/Patram1.5-7B` with schema-controlled OCR 3.0 & native abstention rules (`do_sample=False`, `output_scores=True`), aligning exact per-token probabilities, **weakest-token probability (`min_token_prob`)**, **top-1 vs. top-2 probability margin (`min_top1_top2_margin`)**, and **Shannon entropy** directly to each JSON value span.
-3. **Layer 2 — Deterministic Checksum, Arithmetic & Clinical Invariants:** Enforces zero-GPU domain invariants: official Indian **15-char GSTIN Mod-36 checksum**, CGST/SGST symmetry, `subtotal + CGST + SGST == grand_total`, electricity meter subtraction (`present - previous == units_consumed`) & Indian tariff slab plausibility, chronological date ordering, and clinical physiological bounds + reference-range flag consistency.
-4. **Layer 3 — Adaptive OCR 3.0 Re-Read & Perturbation Self-Consistency:** Triggered **only** on suspect fields (failed hard invariants, missing values, or unverified low-confidence fields; skipped for fields already verified by a strong hard invariant). Runs a focused OCR 3.0 Pass 2A first and accepts immediately as `SELF_CORRECTED` when Pass 2A resolves a failed hard invariant; invokes enhanced-image Pass 2B only on genuinely degraded scans when Pass 2A did not already resolve the invariant.
-5. **Layer 4 — Split Conformal Risk Control (CRC):** Combines white-box token uncertainty (with a `0.25x` risk discount for strong deterministic invariant verification), scan telemetry, and escalation outcomes, calibrating $\hat{\tau}(\alpha)$ on a held-out calibration split so unseen test documents satisfy finite-sample Silent Error Rate control ($\text{SER} \le \alpha$) with tri-state production routing: `AUTO_ACCEPT`, `SELF_CORRECTED`, `FLAG_REVIEW`, or `ABSTAINED`.
+## How the 5-Layer Pipeline Works
+
+Layer 0 runs on CPU in under 20ms before any GPU call. It measures 2D Laplacian blur, contrast, clipping, foreground ink density, resolution, and coarse skew angle so blank or unreadable scans get rejected before spending GPU tokens.
+
+Layer 1 prompts `bharatgenai/Patram1.5-7B` with OCR 3.0 formatting and explicit abstention rules (`do_sample=False`, `output_scores=True`). Instead of relying on verbal confidence, it aligns per-token probabilities directly to each JSON value span and extracts weakest-token probability (`min_token_prob`), top-1 vs. top-2 probability margin (`min_top1_top2_margin`), and Shannon entropy.
+
+Layer 2 runs deterministic Indian domain checks at zero GPU cost: the official 15-character GSTIN Mod-36 checksum, CGST/SGST symmetry, `subtotal + CGST + SGST == grand_total`, electricity meter subtraction (`present - previous == units_consumed`) and Indian tariff slab plausibility, chronological date ordering, and clinical physiological bounds plus reference-range flag consistency.
+
+Layer 3 runs targeted OCR 3.0 re-reads only on suspect fields (failed hard invariants, missing values, or unverified low-confidence fields). Fields that already pass a strong hard invariant are skipped. Pass 2A runs a focused re-read first and immediately marks the field `SELF_CORRECTED` when it resolves a failed hard invariant; an enhanced-image Pass 2B runs only on genuinely degraded scans when Pass 2A did not resolve the issue.
+
+Layer 4 calibrates a Split Conformal Risk Control (CRC) threshold $\hat{\tau}(\alpha)$ on a held-out calibration split. Each field receives a risk score combining white-box token uncertainty (with a `0.25x` risk discount when a strong hard invariant passes), scan telemetry, and escalation outcomes. At test time, every field routes to `AUTO_ACCEPT`, `SELF_CORRECTED`, `FLAG_REVIEW`, or `ABSTAINED` with finite-sample Silent Error Rate control ($\text{SER} \le \alpha$).
 
 ---
 
-## Benchmark Suites (100% Safe Data — Zero Real PII)
+## Benchmark Suites (Zero Real PII)
 
-Our executed `1x NVIDIA A100-SXM4-80GB` benchmarks evaluate **`bharatgenai/Patram1.5-7B`** across two complete suites plus a 4-way quantization sweep:
-- **`PatramSafe-India-90`** (`scripts/generate_dataset.py`): 90 deterministically generated synthetic Indian documents (30 calibration / 60 held-out test; 250 cal / 500 test fields) across **GST Tax Invoices (30)**, **Electricity Bills (30)**, and **Clinical Lab Reports (30)** — covering clean layouts, 5 scan degradations (blur, skew, low-DPI, shadow gradient, stamp+speckle), ink-smudged abstention fields, and subtle arithmetic/checksum/flag contradiction traps. Every image carries a synthetic watermark and contains zero real PII.
-- **`CORD-v2`** (`naver-clova-ix/cord-v2`, CC-BY-4.0): 100 public real-world receipts (40 calibration / 60 held-out test; 160 cal / 240 test fields) with receipt subtotal + tax = total arithmetic verification.
-- **4-Way Quantization Benchmark (`bf16`, `fp16`, `int8`, `nf4`):** Measured on an 18-document strictly held-out test slice (150 fields, 6 per domain) reusing the 250-field calibrated `PatramSafe-India-90` conformal controller. Skipping Patram 1.5's custom vision encoder, projector, `norm`, and `lm_head` layers via `llm_int8_skip_modules` keeps both `int8` (10.67 GB VRAM) and `nf4` (13.59 GB VRAM) completely stable — fitting on a single 16 GB T4 GPU while maintaining **0.00% SER**.
-- *Optional Online Extension:* `src/patram_shield/benchmarks/public_loaders.py` also includes a `DocVQA + Unanswerable Probes` loader (`lmms-lab/DocVQA`, Apache-2.0) for teams running online VQA abstention experiments (not included in the reported A100 tables below).
+All reported metrics come from executed `1x NVIDIA A100-SXM4-80GB` runs of `bharatgenai/Patram1.5-7B` across two suites plus a 4-way quantization sweep:
+- `PatramSafe-India-90` (`scripts/generate_dataset.py`): 90 deterministically generated synthetic Indian documents (30 calibration / 60 held-out test; 250 cal / 500 test fields) covering GST Tax Invoices (30), Electricity Bills (30), and Clinical Lab Reports (30). The set includes clean layouts, 5 scan degradations (blur, skew, low-DPI, shadow gradient, stamp+speckle), ink-smudged abstention fields, and subtle arithmetic, checksum, and clinical flag contradiction traps. Every image carries a synthetic watermark and contains zero real PII.
+- `CORD-v2` (`naver-clova-ix/cord-v2`, CC-BY-4.0): 100 public real-world receipts (40 calibration / 60 held-out test; 160 cal / 240 test fields) verified with receipt `subtotal + tax = total` arithmetic.
+- 4-Way Quantization Benchmark (`bf16`, `fp16`, `int8`, `nf4`): evaluated on an 18-document strictly held-out test slice (150 fields, 6 per domain) reusing the 250-field calibrated `PatramSafe-India-90` conformal controller. Keeping Patram 1.5's custom vision encoder, projector, `norm`, and `lm_head` layers unquantized via `llm_int8_skip_modules` stabilizes both `int8` (10.67 GB VRAM) and `nf4` (13.59 GB VRAM), so both fit on a single 16 GB T4 GPU while holding 0.00% SER.
+- Optional online extension: `src/patram_shield/benchmarks/public_loaders.py` also includes a `DocVQA + Unanswerable Probes` loader (`lmms-lab/DocVQA`, Apache-2.0) for online VQA abstention runs (not included in the A100 tables below).
 
 ---
 
 ## Evaluation Results (`bharatgenai/Patram1.5-7B`)
 
 <!-- GPU_RESULTS_START -->
-**Verified Hardware:** `1x NVIDIA A100-SXM4-80GB` | **Model:** `bharatgenai/Patram1.5-7B` (`bf16`) | **Run UTC:** `2026-12-23T02:26:27Z`
+**Hardware:** `1x NVIDIA A100-SXM4-80GB` | **Model:** `bharatgenai/Patram1.5-7B` (`bf16`) | **Run UTC:** `2026-12-23T02:26:27Z`
 
 #### PatramSafe-India-90 (Target SER $\alpha = 0.01$)
 
@@ -45,7 +49,7 @@ Our executed `1x NVIDIA A100-SXM4-80GB` benchmarks evaluate **`bharatgenai/Patra
 | `logprobs_and_conformal` | 0.20% | 99.60% | 50.2% | 0.210 | 0.641 | 0.0365 | 0.0471 | 0.88 |
 | `full_patram_shield` | 0.20% | 99.61% | 51.0% | 0.208 | 0.645 | 0.0356 | 0.0465 | 1.55 |
 
-#### PatramSafe-India-90 — Multi-$\alpha$ Conformal SLA Calibration
+#### PatramSafe-India-90: Multi-$\alpha$ Conformal SLA Calibration
 
 | Target SLA ($\alpha$) | Calibrated $\hat{\tau}$ | Empirical SER | Selective Acc | Automation Rate | Guarantee ($\text{SER} \le \alpha$) |
 |---:|---:|---:|---:|---:|:---:|
@@ -159,4 +163,4 @@ patram-shield/
 
 ## License
 
-Apache License 2.0 — compatible with `bharatgenai/Patram1.5-7B`.
+Apache License 2.0, compatible with `bharatgenai/Patram1.5-7B`.

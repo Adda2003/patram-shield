@@ -15,7 +15,7 @@ def _build_markdown_block(data: dict) -> str:
     hw = data.get("hardware", {})
     gpu_str = f"{hw.get('gpu_count', 1)}x {hw.get('gpu_name', 'Unknown GPU')}" if hw.get("cuda_available") else "CPU"
     lines = [
-        f"**Verified Hardware:** `{gpu_str}` | **Model:** `{data.get('model_id')}` (`{data.get('quantization')}`) | **Run UTC:** `{data.get('timestamp_utc')}`",
+        f"**Hardware:** `{gpu_str}` | **Model:** `{data.get('model_id')}` (`{data.get('quantization')}`) | **Run UTC:** `{data.get('timestamp_utc')}`",
         "",
     ]
 
@@ -38,7 +38,7 @@ def _build_markdown_block(data: dict) -> str:
 
         multi_alpha = sdata.get("multi_alpha_calibration") or []
         if multi_alpha:
-            lines.append(f"#### {sname} — Multi-$\\alpha$ Conformal SLA Calibration")
+            lines.append(f"#### {sname}: Multi-$\\alpha$ Conformal SLA Calibration")
             lines.append("")
             lines.append("| Target SLA ($\\alpha$) | Calibrated $\\hat{\\tau}$ | Empirical SER | Selective Acc | Automation Rate | Guarantee ($\\text{SER} \\le \\alpha$) |")
             lines.append("|---:|---:|---:|---:|---:|:---:|")

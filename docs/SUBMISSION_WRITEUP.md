@@ -1,30 +1,30 @@
-# PatramShield: Verifiable, Conformal Zero-Silent-Error Document Intelligence for Patram 1.5
+# PatramShield: Conformal Zero-Silent-Error Document Extraction on Patram 1.5
 
-**Hackathon:** Patram Innovision Hackathon by BharatGen — **Track 3: Zero Silent Errors**
-**Core Model:** `bharatgenai/Patram1.5-7B` (Apache-2.0) | **Author:** Adarsh Kumar (IIT Delhi)
+**Hackathon:** Patram Innovision Hackathon by BharatGen (Track 3: Zero Silent Errors)
+**Core Model:** `bharatgenai/Patram1.5-7B` (Apache-2.0) | **Author:** Adarsh Kumar (M.S. Research, IIT Delhi)
 
 ---
 
-## 1. Problem & Impact
+## 1. Problem
 
-In Indian GST invoicing, DISCOM utility billing, and clinical pathology, a **silent error** (wrong extracted value accepted downstream) causes far more harm than flagging an uncertain field for review. Greedy VLM outputs and verbal self-confidence are poorly calibrated. **PatramShield** wraps `bharatgenai/Patram1.5-7B` to mathematically bound **Silent Error Rate (SER)** beneath a target SLA $\alpha$ (e.g., $1\%$) while maximizing straight-through automation.
+In Indian GST invoicing, DISCOM utility billing, and clinical pathology, a silent error (a wrong extracted value accepted downstream) causes far more damage than flagging an uncertain field for review. Greedy VLM decoding gives no risk bound, and verbal self-confidence is poorly calibrated. I built PatramShield around `bharatgenai/Patram1.5-7B` to bound the Silent Error Rate (SER) below an operator-chosen SLA $\alpha$ (e.g., $1\%$) while automating clean fields.
 
-## 2. 5-Layer Architecture
+## 2. Five-Layer Architecture
 
-`Patram1.5-7B` remains the sole reader (no external OCR), augmented by four lightweight reliability layers around **OCR 3.0** and **native abstention**:
+`bharatgenai/Patram1.5-7B` remains the sole reader (no external OCR engine), wrapped in four lightweight verification layers built around OCR 3.0 and native abstention:
 
-- **L0 Scan Telemetry (<20ms CPU):** Laplacian blur, contrast, ink density, skew; fast-rejects unreadable scans before GPU spend.
-- **L1 Patram 1.5 + White-Box Token Logprobs:** Greedy JSON (`do_sample=False`, `output_scores=True`); maps each JSON value span to exact `min_token_prob`, `min_top1_top2_margin` ($p_{(1)}-p_{(2)}$), and entropy — isolating single-digit ambiguity (`3` vs `8`) at zero extra GPU cost.
-- **L2 Deterministic Invariants (0ms GPU):** 15-char Indian GSTIN Mod-36 checksum, CGST=SGST, `subtotal+CGST+SGST=grand_total`, date order; meter math (`present-previous=units`) & tariff slab; clinical bounds + Hb flag consistency; `CORD-v2` receipt math.
-- **L3 Adaptive OCR 3.0 Re-Read (Suspect Fields Only):** Skips fields passing strong invariants cleanly. Pass 2A runs first and immediately accepts `SELF_CORRECTED` if a failed hard invariant is resolved (1 extra GPU call); enhanced-image Pass 2B runs only on genuinely degraded scans when needed.
-- **L4 Split Conformal Risk Control (CRC):** Combines token risk (`0.25x` discounted on clean strong-invariant pass), scan quality, invariants, and escalation into $r_i \in [0,1]$, calibrating $\hat{\tau}(\alpha)$ on held-out calibration fields via $(\sum \mathbf{1}[r_i \le \tau, e_i=1]+1)/(n_{\text{cal}}+1) \le \alpha$ so $\mathbb{E}[\text{SER}] \le \alpha$.
+1. Layer 0 (Scan Telemetry, <20ms CPU) checks Laplacian blur, contrast, ink density, and skew to reject unreadable scans before GPU spend.
+2. Layer 1 (Patram 1.5 + White-Box Token Logprobs) runs greedy JSON decoding (`do_sample=False`, `output_scores=True`) and maps each JSON value span to exact `min_token_prob`, `min_top1_top2_margin` ($p_{(1)}-p_{(2)}$), and entropy, isolating single-digit ambiguity (`3` vs `8`) at zero extra GPU cost.
+3. Layer 2 (Deterministic Invariants, 0ms GPU) enforces the 15-character Indian GSTIN Mod-36 checksum, CGST=SGST, `subtotal+CGST+SGST=grand_total`, date order, meter math (`present-previous=units`) and tariff slab plausibility, clinical bounds plus Hb flag consistency, and `CORD-v2` receipt math.
+4. Layer 3 (Adaptive OCR 3.0 Re-Read) runs only on suspect fields and skips fields passing strong invariants cleanly. Pass 2A runs first and immediately accepts `SELF_CORRECTED` if a failed hard invariant is resolved (1 extra GPU call); enhanced-image Pass 2B runs only on genuinely degraded scans when Pass 2A did not resolve the failure.
+5. Layer 4 (Split Conformal Risk Control) combines token risk (`0.25x` discounted on clean strong-invariant passes), scan quality, invariants, and escalation outcomes into $r_i \in [0,1]$, calibrating $\hat{\tau}(\alpha)$ on held-out calibration fields via $(\sum \mathbf{1}[r_i \le \tau, e_i=1]+1)/(n_{\text{cal}}+1) \le \alpha$ so $\mathbb{E}[\text{SER}] \le \alpha$.
 
-## 3. Experimental Setup & A100-80GB Benchmarks
+## 3. Experimental Setup and A100-80GB Benchmarks
 
-All data is 100% safe (zero real PII), evaluated on `1x NVIDIA A100-SXM4-80GB`: **(1) `PatramSafe-India-90`** (`scripts/generate_dataset.py`, 90 synthetic Indian GST/Electricity/Lab docs: 30 cal / 60 test = 250 / 500 fields across clean, 5 degradations, ink-smudged abstentions, and conflict traps); **(2) Public `CORD-v2`** (`naver-clova-ix/cord-v2`, CC-BY-4.0, 100 receipts: 40 cal / 60 test = 160 / 240 fields; optional online `DocVQA` loader also ships in `public_loaders.py`); **(3) 4-Way Quantization (`bf16`/`fp16`/`int8`/`nf4`)** on 18 held-out test docs (150 fields) reusing the 250-field calibrated controller at transparent A100 pricing (`\$1.89/hr`).
+All evaluation data contains zero real PII and was run on `1x NVIDIA A100-SXM4-80GB`: (1) `PatramSafe-India-90` (`scripts/generate_dataset.py`, 90 synthetic Indian GST/Electricity/Lab docs: 30 cal / 60 test = 250 / 500 fields across clean scans, 5 degradations, ink-smudged abstentions, and conflict traps); (2) public `CORD-v2` (`naver-clova-ix/cord-v2`, CC-BY-4.0, 100 receipts: 40 cal / 60 test = 160 / 240 fields; an optional online `DocVQA` loader also ships in `public_loaders.py`); and (3) a 4-way quantization sweep (`bf16`/`fp16`/`int8`/`nf4`) on 18 held-out test docs (150 fields) reusing the 250-field calibrated controller at transparent A100 pricing (`\$1.89/hr`).
 
 <!-- GPU_RESULTS_START -->
-**Verified Hardware:** `1x NVIDIA A100-SXM4-80GB` | **Model:** `bharatgenai/Patram1.5-7B` (`bf16`) | **Run UTC:** `2026-12-23T02:26:27Z`
+**Hardware:** `1x NVIDIA A100-SXM4-80GB` | **Model:** `bharatgenai/Patram1.5-7B` (`bf16`) | **Run UTC:** `2026-12-23T02:26:27Z`
 
 #### PatramSafe-India-90 (Target SER $\alpha = 0.01$)
 
@@ -36,7 +36,7 @@ All data is 100% safe (zero real PII), evaluated on `1x NVIDIA A100-SXM4-80GB`: 
 | `logprobs_and_conformal` | 0.20% | 99.60% | 50.2% | 0.210 | 0.641 | 0.0365 | 0.0471 | 0.88 |
 | `full_patram_shield` | 0.20% | 99.61% | 51.0% | 0.208 | 0.645 | 0.0356 | 0.0465 | 1.55 |
 
-#### PatramSafe-India-90 — Multi-$\alpha$ Conformal SLA Calibration
+#### PatramSafe-India-90: Multi-$\alpha$ Conformal SLA Calibration
 
 | Target SLA ($\alpha$) | Calibrated $\hat{\tau}$ | Empirical SER | Selective Acc | Automation Rate | Guarantee ($\text{SER} \le \alpha$) |
 |---:|---:|---:|---:|---:|:---:|
@@ -65,14 +65,16 @@ All data is 100% safe (zero real PII), evaluated on `1x NVIDIA A100-SXM4-80GB`: 
 | `nf4` | 1x NVIDIA A100-SXM4-80GB | \$1.89/hr | 13.59 GB | 3.30s | 18.2 | \$1.73 | 0.00% | 65.3% |
 <!-- GPU_RESULTS_END -->
 
-**Key Results:** On `PatramSafe-India-90`, PatramShield cuts SER **103×** (`20.60%` → **`0.20%`**), hits **99.61%** selective accuracy at **51.0%** automation ($\alpha=1\%$) and **73.2%** automation at **0.60% SER** ($\alpha=2\%$), passing **4/4** Conformal SLAs ($\alpha \in \{0.5\%,1\%,2\%,5\%\}$). Layer 3 strictly improves over Layer 4 alone on accuracy (`99.61%` vs `99.60%`), automation (`51.0%` vs `50.2%`), AURC (`0.0356` vs `0.0365`), and ECE (`0.0465` vs `0.0471`), recovering live slips (`gst_06_clean`: `36881.88 → 36681.88` in 2 calls). On public `CORD-v2`, SER drops **48.6×** (`20.42%` → **`0.42%`**) with `0.808–0.830` Unreadable Abstention F1.
+On `PatramSafe-India-90`, PatramShield cuts SER by 103x (`20.60%` down to `0.20%`), reaching `99.61%` selective accuracy at `51.0%` automation ($\alpha=1\%$) and `73.2%` automation at `0.60%` SER ($\alpha=2\%$), passing 4/4 Conformal SLAs ($\alpha \in \{0.5\%,1\%,2\%,5\%\}$). Layer 3 improves over Layer 4 alone on selective accuracy (`99.61%` vs `99.60%`), automation (`51.0%` vs `50.2%`), AURC (`0.0356` vs `0.0365`), and ECE (`0.0465` vs `0.0471`), recovering live slips (`gst_06_clean`: `36881.88` corrected to `36681.88` in 2 GPU calls). On public `CORD-v2`, SER drops 48.6x (`20.42%` to `0.42%`) with `0.808-0.830` Unreadable Abstention F1.
 
-## 4. Quantization, Failure Analysis & Honest Limitations
+## 4. Quantization, Failure Analysis, and Honest Limitations
 
-1. **4-Way Quantization (`bf16`/`fp16`/`int8`/`nf4`):** Skipping Patram 1.5's custom vision encoder, projector, `norm`, and `lm_head` via `llm_int8_skip_modules` stabilizes all 4 precisions at **0.00% SER** and **100% selective accuracy**: `bf16` (`16.48 GB`, `2.79s/pg`, `21.5 pg/min`, `\$1.46/1k`, `70.7%` auto) and `fp16` (`16.48 GB`, `2.82s/pg`, `\$1.48/1k`, `70.7%` auto) lead speed; **`int8` (`10.67 GB`, `6.39s/pg`, `\$3.35/1k`, `68.0%` auto)** and **`nf4` (`13.59 GB`, `3.30s/pg`, `18.2 pg/min`, `\$1.73/1k`, `65.3%` auto)** both fit on a single 16 GB T4 (unquantized vision layers explain VRAM above text-only 7B LLMs).
-2. **Unconstrained Strings & Abstention Precision vs. Recall:** Free-text fields lacking algebraic invariants (`consumer_name`, `CORD-v2` receipts without subtotal/tax) remain hardest; on `CORD-v2`, `logprobs_and_conformal` (`11.7%` auto, `0.1623` AURC) edges out `full_patram_shield` (`10.4%` auto, `0.1873` AURC) due to sparse algebraic anchors. On `PatramSafe-India-90`, `baseline_vanilla`'s `0.800` Unreadable Abstention F1 is an artifact of hallucinating wrong values across all blurred scans (`SER=20.60%`, `FP=0` only because it barely abstains), whereas PatramShield raises **Unreadable Abstention Recall from `0.667` → `0.889`** while conservatively fast-rejecting severely blurred scans via Layer 0 at 0 GPU cost (`Error-Det. F1 = 0.888` at L2, `0.645` full CRC).
-3. **Conformal Exchangeability:** Split CRC assumes calibration-test exchangeability; major domain shifts (e.g., handwritten regional scripts) require periodic recalibration on 30–50 newly audited pages.
+Skipping Patram 1.5's custom vision encoder, projector, `norm`, and `lm_head` layers via `llm_int8_skip_modules` stabilizes all 4 precisions (`bf16`/`fp16`/`int8`/`nf4`) at `0.00%` SER and `100%` selective accuracy. `bf16` (`16.48 GB`, `2.79s/pg`, `21.5 pg/min`, `\$1.46/1k`, `70.7%` auto) and `fp16` (`16.48 GB`, `2.82s/pg`, `\$1.48/1k`, `70.7%` auto) are fastest; `int8` (`10.67 GB`, `6.39s/pg`, `\$3.35/1k`, `68.0%` auto) and `nf4` (`13.59 GB`, `3.30s/pg`, `18.2 pg/min`, `\$1.73/1k`, `65.3%` auto) both fit on a single 16 GB T4 GPU (keeping the vision layers unquantized explains why VRAM sits above text-only 7B LLMs).
 
-## 5. Production Readiness & Next Steps
+Free-text fields without algebraic invariants (`consumer_name`, or `CORD-v2` receipts lacking subtotal/tax) remain the hardest failure mode. On `CORD-v2`, `logprobs_and_conformal` (`11.7%` auto, `0.1623` AURC) edges out `full_patram_shield` (`10.4%` auto, `0.1873` AURC) because sparse algebraic anchors leave Layer 3 with fewer hard checks to confirm re-reads. On `PatramSafe-India-90`, `baseline_vanilla`'s `0.800` Unreadable Abstention F1 is an artifact of hallucinating wrong values across blurred scans (`SER=20.60%`, `FP=0` only because it barely abstains). PatramShield lifts Unreadable Abstention Recall from `0.667` to `0.889` while Layer 0 conservatively rejects badly blurred scans at 0 GPU cost (`Error-Det. F1 = 0.888` at Layer 2, `0.645` with full CRC).
 
-PatramShield ships as an installable package, reproducible CLI (`eval/run_benchmark.py`), 1-click GPU notebook, 22-test `pytest` suite, and FastAPI Audit Workbench (`api/server.py`, `web/`) with an 87-doc GPU replay cache (`24/24` dropdown samples live offline), interactive $\alpha$-SLA slider, token-prob bars, invariant checks, and re-read diffs. **Next:** add e-Way Bill & HSN-slab verifiers, Layer 3 table-crop zooming, and online weighted CRC for drift adaptation.
+Split CRC also assumes calibration-test exchangeability; major domain shifts (such as handwritten regional scripts) require recalibrating $\hat{\tau}(\alpha)$ on 30-50 newly audited pages.
+
+## 5. Codebase and Next Steps
+
+PatramShield ships as an installable package, reproducible benchmark CLI (`eval/run_benchmark.py`), 1-click GPU notebook, 22-test `pytest` suite, and FastAPI Audit Workbench (`api/server.py`, `web/`) with an 87-doc GPU replay cache (`24/24` dropdown samples live offline), interactive $\alpha$-SLA slider, token-prob bars, invariant checks, and re-read diffs. Next steps are e-Way Bill and HSN-slab verifiers, Layer 3 table-crop zooming, and online weighted CRC for drift adaptation.
