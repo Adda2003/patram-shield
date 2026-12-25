@@ -3,73 +3,182 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PatramShield: Zero-Silent-Error Audit Workbench</title>
+  <title>PatramShield · Track 3 Zero-Silent-Error Document Audit</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="logo-dot"></div>
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+          <path d="M14 2L24 6V13.4C24 19.3 19.7 24.4 14 26C8.3 24.4 4 19.3 4 13.4V6L14 2Z" fill="#1e3a8a"/>
+          <path d="M10.2 14.2L12.8 16.8L18.2 11.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="22.5" cy="5.5" r="3" fill="#ea580c"/>
+        </svg>
+      </div>
       <div>
-        <h1>PatramShield</h1>
-        <p class="subtitle">Conformal selective-prediction wrapper for BharatGen Patram 1.5 (7B)</p>
+        <div class="brand-title-row">
+          <h1>PatramShield</h1>
+          <span class="track-chip">Track 3 · Zero Silent Errors</span>
+        </div>
+        <p class="subtitle">Calibrated selective-prediction &amp; verification layer for BharatGen Patram 1.5 (7B)</p>
       </div>
     </div>
     <div class="status-cluster">
-      <span id="mode-badge" class="badge badge-neutral">Connecting...</span>
-      <span id="cal-badge" class="badge badge-neutral">CRC: --</span>
+      <span id="cal-badge" class="badge badge-neutral">Calibrating…</span>
+      <button id="mode-badge" class="badge badge-replay badge-clickable" type="button" title="View live GPU &amp; Colab instructions">
+        Connecting…
+      </button>
     </div>
   </header>
 
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="audit">Document Audit Workbench</button>
-    <button class="tab-btn" data-tab="benchmarks">5-Layer Architecture &amp; GPU Benchmarks</button>
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="audit" role="tab" aria-selected="true">
+      Document Audit
+    </button>
+    <button class="tab-btn" data-tab="batch" role="tab" aria-selected="false">
+      Batch Inbox <span class="tab-pill">240 Docs</span>
+    </button>
+    <button class="tab-btn" data-tab="benchmarks" role="tab" aria-selected="false">
+      Benchmarks &amp; Ablations
+    </button>
   </nav>
 
   <main class="container">
+    <!-- ==================== TAB 1: DOCUMENT AUDIT ==================== -->
     <section id="tab-audit" class="tab-panel active">
       <div class="controls-bar card">
-        <div class="control-group">
-          <label for="sample-select">Benchmark Sample (Synthetic, Zero-PII)</label>
+        <div class="control-group control-sample">
+          <label for="sample-select">Curated Benchmark Sample (24 Stress Modes)</label>
           <select id="sample-select"></select>
         </div>
-        <div class="control-group">
+
+        <div class="control-group control-schema">
           <label for="doc-type-select">Document Schema</label>
           <select id="doc-type-select">
-            <option value="gst_invoice">Indian GST Invoice (Mod-36 + Arithmetic)</option>
-            <option value="electricity_bill">Indian Electricity Bill (Meter Math + Tariff)</option>
-            <option value="lab_report">Clinical Lab Report (Physiology + Flag Consistency)</option>
-            <option value="cord_receipt">CORD-v2 Receipt</option>
+            <option value="auto">Auto-detect (Any Document)</option>
+            <option value="gst_invoice" selected>GST Invoice</option>
+            <option value="electricity_bill">Electricity Bill</option>
+            <option value="lab_report">Clinical Lab Report</option>
+            <option value="cord_receipt">CORD Receipt</option>
+            <option value="docvqa">Ask a Question (DocVQA)</option>
           </select>
         </div>
-        <div class="control-group">
-          <label for="alpha-slider">Target Silent Error SLA (&alpha;): <strong id="alpha-val">1.0%</strong></label>
-          <input id="alpha-slider" type="range" min="0.005" max="0.10" step="0.005" value="0.01" />
+
+        <div class="control-group control-upload">
+          <label for="file-input">Upload Your Own Document (PNG/JPG)</label>
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" />
         </div>
-        <div class="control-group upload-group">
-          <label for="file-input">Or Upload Document PNG/JPG</label>
-          <input id="file-input" type="file" accept="image/png,image/jpeg" />
+
+        <div class="control-group control-action">
+          <button id="run-btn" class="primary-btn" type="button">Audit Document</button>
         </div>
-        <button id="run-btn" class="primary-btn">Run 5-Layer Audit</button>
+
+        <div id="question-group" class="control-group control-question hidden">
+          <label for="question-input">Ask a question about this document</label>
+          <input
+            id="question-input"
+            type="text"
+            placeholder="e.g., What is the invoice grand total payable?"
+            autocomplete="off"
+          />
+        </div>
       </div>
 
       <div id="notice-banner" class="notice hidden"></div>
 
-      <div class="workbench-grid">
-        <div class="left-col">
-          <div class="card">
-            <div class="card-header">
-              <h2>Document Preview</h2>
-              <span id="doc-meta-tag" class="pill">--</span>
+      <!-- Instant Client-Side Tolerance Dial + Inline SVG Trade-Off Curve -->
+      <div id="tolerance-panel" class="card tolerance-card">
+        <div class="tolerance-left">
+          <div class="tolerance-header">
+            <label for="tolerance-slider" class="tolerance-label">
+              Max wrong answers tolerated among auto-accepted:
+              <strong id="tolerance-val" class="tol-highlight">1.0%</strong>
+            </label>
+            <span id="tau-pill" class="pill pill-indigo">Threshold &tau;: --</span>
+          </div>
+          <div class="tolerance-slider-wrap">
+            <input
+              id="tolerance-slider"
+              type="range"
+              min="0"
+              max="3"
+              step="1"
+              value="1"
+              aria-label="Max wrong answers tolerated among auto-accepted"
+            />
+            <div class="tol-stops" id="tol-stops">
+              <button type="button" class="tol-stop" data-idx="0" data-alpha="0.005">0.5%</button>
+              <button type="button" class="tol-stop active" data-idx="1" data-alpha="0.01">1.0%</button>
+              <button type="button" class="tol-stop" data-idx="2" data-alpha="0.02">2.0%</button>
+              <button type="button" class="tol-stop" data-idx="3" data-alpha="0.05">5.0%</button>
             </div>
-            <div class="preview-wrap">
-              <img id="doc-preview" alt="Document preview" />
+          </div>
+          <div class="tolerance-meta">
+            <span class="instant-tag">Instant client-side re-routing (0ms)</span>
+            <span id="timing-pill" class="pill">--</span>
+          </div>
+        </div>
+
+        <div class="tolerance-right">
+          <div class="curve-header">
+            <span class="curve-title">Operating Point Trade-Off</span>
+            <span id="curve-readout" class="curve-readout">Accepted Accuracy vs % Auto-Accepted</span>
+          </div>
+          <svg id="tradeoff-svg" viewBox="0 0 340 120" class="tradeoff-svg" role="img" aria-label="Accepted Accuracy vs Auto-Accepted trade-off curve"></svg>
+        </div>
+      </div>
+
+      <!-- Custom Upload Live-GPU Handoff Card (shown only when upload_needs_live_gpu=true) -->
+      <div id="upload-live-card" class="card live-handoff-card hidden"></div>
+
+      <!-- Main Workbench Grid -->
+      <div id="audit-workbench" class="workbench-grid">
+        <!-- Left Column: Live Document Overlay + Zoomed Field Inspector + Layer 0 Telemetry -->
+        <div class="left-col">
+          <div class="card preview-card">
+            <div class="card-header">
+              <div>
+                <h2 id="doc-title">Document Preview</h2>
+                <span id="doc-meta-tag" class="meta-sub">--</span>
+              </div>
+              <label class="toggle-chip">
+                <input type="checkbox" id="toggle-bboxes" checked />
+                <span>Show BBoxes</span>
+              </label>
+            </div>
+
+            <div class="preview-stage" id="preview-stage">
+              <div class="preview-canvas-wrap" id="preview-wrap">
+                <img id="doc-preview" alt="Document preview" crossorigin="anonymous" />
+                <div id="bbox-overlay" class="bbox-overlay"></div>
+              </div>
+            </div>
+            <p class="preview-hint">Hover any field to pulse its box on the page &middot; Click any field or box to zoom-inspect.</p>
+          </div>
+
+          <!-- Zoomed Field Inspector -->
+          <div id="zoom-inspector" class="card zoom-card hidden">
+            <div class="card-header">
+              <div>
+                <h2 id="zoom-field-title">Zoomed Field Inspector</h2>
+                <span id="zoom-field-sub" class="meta-sub">Exact document crop &amp; multi-pass trace</span>
+              </div>
+              <button id="zoom-close-btn" class="ghost-btn" type="button">Close</button>
+            </div>
+            <div class="zoom-body">
+              <div class="zoom-crop-box">
+                <canvas id="zoom-canvas" width="320" height="110"></canvas>
+                <div id="zoom-no-bbox" class="zoom-no-bbox hidden">No bounding box metadata for this field</div>
+              </div>
+              <div id="zoom-details" class="zoom-details"></div>
             </div>
           </div>
 
+          <!-- Layer 0 Scan Quality Telemetry -->
           <div class="card">
             <div class="card-header">
-              <h2>Layer 0: Scan Quality Telemetry</h2>
+              <h2>Layer 0 · Scan Quality Telemetry</h2>
               <span id="scan-verdict" class="pill">--</span>
             </div>
             <div id="scan-metrics" class="telemetry-grid"></div>
@@ -77,39 +186,90 @@
           </div>
         </div>
 
+        <!-- Right Column: Hero Split-Screen + Layer 2 Invariants -->
         <div class="right-col">
-          <div class="card">
-            <div class="card-header">
-              <h2>Conformal Routing Summary</h2>
-              <span id="tau-pill" class="pill">Threshold &tau;: --</span>
+          <!-- KPI Strip -->
+          <div id="track3-kpi-strip" class="kpi-strip">
+            <div class="kpi-tile kpi-accept">
+              <span class="kpi-num" id="kpi-accept-num">0</span>
+              <span class="kpi-lbl">ACCEPT</span>
             </div>
-            <div id="routing-summary" class="kpi-row"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h2>Field-Level Extraction, Token Logprobs &amp; Escalation</h2>
-              <span id="timing-pill" class="pill">--</span>
+            <div class="kpi-tile kpi-review">
+              <span class="kpi-num" id="kpi-review-num">0</span>
+              <span class="kpi-lbl">SEND FOR REVIEW</span>
             </div>
-            <div class="table-scroll">
-              <table class="audit-table">
-                <thead>
-                  <tr>
-                    <th>Field</th>
-                    <th>Extracted Value</th>
-                    <th>Status</th>
-                    <th>Risk / Token Prob</th>
-                    <th>Audit Reason &amp; Re-Read Trace</th>
-                  </tr>
-                </thead>
-                <tbody id="fields-tbody"></tbody>
-              </table>
+            <div class="kpi-tile kpi-abstain">
+              <span class="kpi-num" id="kpi-abstain-num">0</span>
+              <span class="kpi-lbl">ABSTAIN</span>
+            </div>
+            <div class="kpi-tile kpi-stopped">
+              <span class="kpi-num" id="kpi-stopped-num">0</span>
+              <span class="kpi-lbl">ERRORS STOPPED</span>
             </div>
           </div>
 
+          <!-- Hero Split-Screen: Raw Patram 1.5 vs PatramShield -->
+          <div class="split-screen">
+            <div class="card split-panel raw-panel">
+              <div class="panel-header raw-header">
+                <div>
+                  <h2>Raw Patram 1.5 <span class="header-muted">(Unguarded)</span></h2>
+                  <p class="panel-desc">Pass 1 output shipped straight to downstream ERP / ledger</p>
+                </div>
+                <span class="pill pill-muted">No Safety Layer</span>
+              </div>
+              <div id="raw-callout" class="callout-alert hidden"></div>
+              <div id="raw-fields-list" class="raw-fields-list"></div>
+            </div>
+
+            <div class="card split-panel shield-panel">
+              <div class="panel-header shield-header">
+                <div>
+                  <h2>PatramShield <span class="header-muted">(Track 3 Routing)</span></h2>
+                  <p class="panel-desc">3-lane calibrated audit with invariants &amp; blind re-read</p>
+                </div>
+                <span id="shield-auto-pill" class="pill pill-emerald">--</span>
+              </div>
+
+              <div class="swimlanes">
+                <div class="swimlane lane-accept">
+                  <div class="lane-head">
+                    <span class="lane-dot dot-accept"></span>
+                    <span class="lane-title">ACCEPT</span>
+                    <span class="lane-sub">Safe for straight-through ledger commit</span>
+                    <span class="lane-count" id="lane-accept-count">0</span>
+                  </div>
+                  <div id="lane-accept-body" class="lane-body"></div>
+                </div>
+
+                <div class="swimlane lane-review">
+                  <div class="lane-head">
+                    <span class="lane-dot dot-review"></span>
+                    <span class="lane-title">SEND FOR REVIEW</span>
+                    <span class="lane-sub">Routed to human verifier with audit trace</span>
+                    <span class="lane-count" id="lane-review-count">0</span>
+                  </div>
+                  <div id="lane-review-body" class="lane-body"></div>
+                </div>
+
+                <div class="swimlane lane-abstain">
+                  <div class="lane-head">
+                    <span class="lane-dot dot-abstain"></span>
+                    <span class="lane-title">ABSTAIN</span>
+                    <span class="lane-sub">Unreadable / occluded: no guess fabricated</span>
+                    <span class="lane-count" id="lane-abstain-count">0</span>
+                  </div>
+                  <div id="lane-abstain-body" class="lane-body"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layer 2 Deterministic Invariants -->
           <div class="card">
             <div class="card-header">
-              <h2>Layer 2: Deterministic Checksums &amp; Invariants</h2>
+              <h2>Layer 2 · Deterministic Checksums, Math &amp; Injection Guards</h2>
+              <span id="inv-summary-pill" class="pill">--</span>
             </div>
             <div id="invariants-list" class="invariants-list"></div>
           </div>
@@ -117,28 +277,151 @@
       </div>
     </section>
 
+    <!-- ==================== TAB 2: BATCH INBOX (240 DOCS) ==================== -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card batch-hero-card">
+        <div class="batch-hero-top">
+          <div>
+            <h2>Held-Out Enterprise Batch Inbox (240 Documents)</h2>
+            <p class="panel-desc">
+              Stream all 240 held-out test GST invoices, electricity bills, and clinical lab reports through PatramShield Track 3 routing.
+            </p>
+          </div>
+          <div class="batch-controls">
+            <div class="batch-tol-wrap">
+              <label for="batch-alpha-select">Error Tolerance:</label>
+              <select id="batch-alpha-select">
+                <option value="0.005">0.5%</option>
+                <option value="0.01" selected>1.0%</option>
+                <option value="0.02">2.0%</option>
+                <option value="0.05">5.0%</option>
+              </select>
+            </div>
+            <button id="batch-run-btn" class="primary-btn btn-saffron" type="button">
+              Process 240 Held-Out Documents
+            </button>
+          </div>
+        </div>
+
+        <div id="batch-notice" class="notice hidden"></div>
+
+        <!-- Screenshot-ready KPI Banner -->
+        <div class="batch-kpi-banner" id="batch-kpi-banner">
+          <div class="bkpi bkpi-accept">
+            <span class="bkpi-label">Auto-Accepted</span>
+            <strong class="bkpi-val" id="b-kpi-accept">0.0%</strong>
+            <small id="b-kpi-accept-sub">0 fields</small>
+          </div>
+          <div class="bkpi bkpi-review">
+            <span class="bkpi-label">Sent to Reviewer</span>
+            <strong class="bkpi-val" id="b-kpi-review">0.0%</strong>
+            <small id="b-kpi-review-sub">0 fields</small>
+          </div>
+          <div class="bkpi bkpi-abstain">
+            <span class="bkpi-label">Abstained</span>
+            <strong class="bkpi-val" id="b-kpi-abstain">0.0%</strong>
+            <small id="b-kpi-abstain-sub">0 fields</small>
+          </div>
+          <div class="bkpi bkpi-errors">
+            <span class="bkpi-label">Wrong-but-Accepted</span>
+            <strong class="bkpi-val" id="b-kpi-wrong">0</strong>
+            <small id="b-kpi-raw-wrong">Raw Patram: 0</small>
+          </div>
+          <div class="bkpi bkpi-acc">
+            <span class="bkpi-label">Accepted Accuracy</span>
+            <strong class="bkpi-val" id="b-kpi-acc">--</strong>
+            <small id="b-kpi-progress">0 / 240 docs processed</small>
+          </div>
+        </div>
+
+        <div class="batch-legend">
+          <span><i class="legend-swatch sw-green"></i> Straight-through Accept</span>
+          <span><i class="legend-swatch sw-amber"></i> Sent to Reviewer</span>
+          <span><i class="legend-swatch sw-slate"></i> Abstained</span>
+          <span><i class="legend-swatch sw-idle"></i> Queued</span>
+          <span class="legend-tip">Click any document tile to inspect its full split-screen audit.</span>
+        </div>
+
+        <div id="batch-grid" class="batch-grid"></div>
+        <div id="batch-hover-bar" class="batch-hover-bar">Hover any tile to inspect document routing counts.</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BENCHMARKS & ABLATIONS ==================== -->
     <section id="tab-benchmarks" class="tab-panel">
       <div class="card">
-        <h2>PatramShield 5-Layer Pipeline</h2>
+        <h2>PatramShield 5-Layer Zero-Silent-Error Architecture</h2>
         <div class="arch-flow">
-          <div class="arch-step"><strong>Layer 0</strong><span>Scan Quality Gate</span><small>Blur, skew, contrast, blank check (&lt;20ms CPU)</small></div>
+          <div class="arch-step">
+            <span class="arch-num">Layer 0</span>
+            <strong>Scan Quality Gate</strong>
+            <small>Blur, skew, contrast, ink-density pre-flight (&lt;25ms CPU)</small>
+          </div>
           <div class="arch-arrow">&rarr;</div>
-          <div class="arch-step"><strong>Layer 1</strong><span>Patram 1.5 + Logprobs</span><small>OCR 3.0 prompt + white-box min-prob &amp; top1-top2 margin</small></div>
+          <div class="arch-step">
+            <span class="arch-num">Layer 1</span>
+            <strong>Patram 1.5 + Logprobs</strong>
+            <small>Abstention-aware extraction + white-box min-prob &amp; top1-top2 margin</small>
+          </div>
           <div class="arch-arrow">&rarr;</div>
-          <div class="arch-step"><strong>Layer 2</strong><span>Deterministic Verifiers</span><small>GSTIN Mod-36, GST/meter math, lab flag consistency</small></div>
+          <div class="arch-step">
+            <span class="arch-num">Layer 2</span>
+            <strong>Deterministic Invariants</strong>
+            <small>GSTIN Mod-36, GST/meter/table math, clinical flags, injection guard</small>
+          </div>
           <div class="arch-arrow">&rarr;</div>
-          <div class="arch-step"><strong>Layer 3</strong><span>Adaptive OCR 3.0 Re-Read</span><small>Targeted &amp; enhanced re-read on suspect fields only</small></div>
+          <div class="arch-step">
+            <span class="arch-num">Layer 3</span>
+            <strong>Blind Cropped Re-Read</strong>
+            <small>Value-free verification crop + Patram native Markdown cross-check</small>
+          </div>
           <div class="arch-arrow">&rarr;</div>
-          <div class="arch-step"><strong>Layer 4</strong><span>Split Conformal Risk Control</span><small>Finite-sample &alpha;-SER guarantee &amp; human routing</small></div>
+          <div class="arch-step">
+            <span class="arch-num">Layer 4</span>
+            <strong>Conditional LTT Calibration</strong>
+            <small>Clopper-Pearson / Split CRC routing to Accept, Review, or Abstain</small>
+          </div>
         </div>
       </div>
 
       <div class="card" id="benchmark-container">
-        <h2>A100 GPU Benchmark Results (bharatgenai/Patram1.5-7B)</h2>
-        <div id="benchmark-content">Loading benchmark results...</div>
+        <div class="card-header">
+          <h2>Track 3 Evaluation Results (bharatgenai/Patram1.5-7B)</h2>
+          <span id="bench-hw-pill" class="pill">--</span>
+        </div>
+        <div id="benchmark-content">Loading benchmark results…</div>
       </div>
     </section>
   </main>
+
+  <!-- Go Live Modal -->
+  <div id="live-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="live-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="live-modal-title">Run PatramShield Live on GPU</h2>
+        <button id="modal-close-btn" class="ghost-btn" type="button">&times; Close</button>
+      </div>
+      <p class="modal-lead">
+        This workbench is currently serving verified A100 bf16 recordings from <code>bharatgenai/Patram1.5-7B</code> for instant, reproducible demo speed.
+        To audit any custom document live on GPU:
+      </p>
+      <div class="modal-option">
+        <h3>Option 1 · 1-Click Google Colab (Free T4 / L4 / A100)</h3>
+        <p>Upload any GST invoice, electricity bill, lab report, or arbitrary document and get a live 3-lane Track 3 audit report.</p>
+        <a id="modal-colab-link" class="primary-btn inline-btn" href="https://colab.research.google.com/github/Adda2003/patram-shield/blob/main/notebooks/audit_your_document.ipynb" target="_blank" rel="noopener">
+          Open audit_your_document.ipynb in Colab &nearr;
+        </a>
+      </div>
+      <div class="modal-option">
+        <h3>Option 2 · Local GPU Server (HF Transformers or vLLM)</h3>
+        <div class="code-copy-box">
+          <code id="local-cmd-text">PATRAM_BACKEND=hf PATRAM_QUANT=bf16 uvicorn api.server:app --host 0.0.0.0 --port 7860</code>
+          <button id="copy-cmd-btn" class="ghost-btn" type="button">Copy</button>
+        </div>
+        <p class="modal-small">For 16 GB GPUs (T4/L4), pass <code>PATRAM_QUANT=int8</code>. Source: <a id="modal-github-link" href="https://github.com/Adda2003/patram-shield" target="_blank" rel="noopener">github.com/Adda2003/patram-shield</a></p>
+      </div>
+    </div>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

@@ -1,229 +1,271 @@
 #!/usr/bin/env python3
-"""Generate publication-quality figures from results/gpu_eval_results.json."""
+"""Generate publication-quality Track 3 figures from results/gpu_eval_results.json and real test images."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import textwrap
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def generate_all_plots(results_path: Path, fig_dir: Path) -> list[Path]:
+def _plot_tradeoff_curve_main(data: Dict[str, Any], fig_dir: Path) -> Path:
+    """Multi-suite Track 3 trade-off curve: Accepted Accuracy (%) vs % Auto-Accepted."""
+    suites = data.get("suites", {})
+    n_suites = max(1, len(suites))
+    fig, axes = plt.subplots(1, n_suites, figsize=(5.2 * n_suites, 4.3), dpi=200, squeeze=False)
+    axes_row = axes[0]
+
+    palette = {
+        "baseline_vanilla": ("#dc2626", "X", "Raw Patram 1.5"),
+        "baseline_logprob_threshold": ("#d97706", "--", "Logprob Threshold Baseline"),
+        "full_patram_shield": ("#059669", "-", "PatramShield (Full)"),
+    }
+
+    for idx, (sname, sdata) in enumerate(suites.items()):
+        ax = axes_row[idx]
+        ablations = sdata.get("ablations", {})
+
+        # Curves for logprob baseline and full PatramShield
+        for key in ("baseline_logprob_threshold", "full_patram_shield"):
+            ab = ablations.get(key)
+            if not ab:
+                continue
+            curve = ab.get("risk_coverage_curve") or []
+            if curve:
+                xs = [p["coverage"] * 100.0 for p in curve]
+                ys = [p.get("accepted_accuracy", 1.0 - p.get("selective_risk", 0.0)) * 100.0 for p in curve]
+                col, ls, lbl = palette[key]
+                ax.plot(xs, ys, linestyle=ls, color=col, linewidth=2.3, label=lbl)
+
+        # Operating points from multi_tolerance_curve
+        mtc = sdata.get("multi_tolerance_curve") or []
+        if mtc:
+            op_x = [r["accepted_rate"] * 100.0 for r in mtc]
+            op_y = [r["accepted_accuracy"] * 100.0 for r in mtc]
+            ax.scatter(op_x, op_y, color="#065f46", s=46, zorder=5, edgecolors="#ffffff", linewidths=0.8)
+            # Deduplicate overlapping operating-point coordinates cleanly
+            grouped_pts: Dict[tuple, List[str]] = {}
+            for r in mtc:
+                pt = (round(r["accepted_rate"] * 100.0, 1), round(r["accepted_accuracy"] * 100.0, 2))
+                grouped_pts.setdefault(pt, []).append(f"{r['target_tolerance']*100:g}%")
+            for (px, py), lbls in grouped_pts.items():
+                ax.annotate(
+                    "/".join(lbls),
+                    (px, py),
+                    textcoords="offset points",
+                    xytext=(-6 if px > 82 else 4, -13),
+                    fontsize=7.3,
+                    fontweight="bold",
+                    color="#065f46",
+                )
+
+        # Raw Patram point
+        base = ablations.get("baseline_vanilla")
+        if base:
+            bx = base.get("accepted_rate", base.get("automation_rate", 1.0)) * 100.0
+            by = base.get("accepted_accuracy", base.get("selective_accuracy", 0.8)) * 100.0
+            ax.scatter([bx], [by], color="#dc2626", marker="X", s=85, zorder=6, label=f"Raw Patram ({by:.1f}%)")
+
+        ax.axhline(99.0, color="#64748b", linestyle=":", linewidth=1.1, label="99% Accepted Acc")
+        ax.set_title(sname, fontsize=10.5, fontweight="bold", color="#0f172a")
+        ax.set_xlabel("Auto-Accepted Answers (%)", fontsize=9.2)
+        if idx == 0:
+            ax.set_ylabel("Accepted Accuracy (%)", fontsize=9.2)
+        ax.set_xlim(0, 104)
+        ax.set_ylim(max(50.0, min(75.0, (base.get("accepted_accuracy", 0.8) * 100.0 - 5.0) if base else 70.0)), 101.2)
+        ax.grid(True, alpha=0.25)
+        ax.legend(fontsize=7.4, loc="lower left", framealpha=0.92)
+
+    fig.suptitle("Track 3 Trade-Off: Accepted Accuracy vs Auto-Accepted Share (Higher & Right = Better)", fontsize=11.2, fontweight="bold", y=0.99)
+    plt.tight_layout(rect=[0, 0, 1, 0.95])
+    out = fig_dir / "tradeoff_curve_main.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def _plot_stress_categories(data: Dict[str, Any], fig_dir: Path) -> Optional[Path]:
+    """Per-stress-category accepted accuracy & % auto-accepted on PatramSafe-India-480."""
+    syn = data.get("suites", {}).get("PatramSafe-India-480") or next(iter(data.get("suites", {}).values()), None)
+    if not syn:
+        return None
+    full = syn.get("ablations", {}).get("full_patram_shield", {})
+    per_cat = full.get("per_category") or {}
+    if not per_cat:
+        return None
+
+    order = [
+        "clean", "bilingual_hindi", "phone_photo", "photocopy", "handwritten",
+        "skew", "stamp_over_amount", "blur", "abstention", "conflict_trap", "prompt_injection",
+    ]
+    cats = [c for c in order if c in per_cat] + [c for c in sorted(per_cat) if c not in order]
+    labels = [c.replace("_", " ").title() for c in cats]
+    acc_acc = [per_cat[c]["accepted_accuracy"] * 100.0 for c in cats]
+    acc_rate = [per_cat[c]["accepted_rate"] * 100.0 for c in cats]
+    wrong_cnt = [per_cat[c]["wrong_among_accepted"] for c in cats]
+
+    y = np.arange(len(cats))
+    h = 0.36
+    fig, ax = plt.subplots(figsize=(8.6, max(4.4, 0.42 * len(cats))), dpi=200)
+    ax.barh(y - h / 2, acc_acc, height=h, color="#059669", label="Accepted Accuracy (%)")
+    ax.barh(y + h / 2, acc_rate, height=h, color="#2563eb", alpha=0.85, label="Auto-Accepted Share (%)")
+
+    for i, (aa, ar, wc) in enumerate(zip(acc_acc, acc_rate, wrong_cnt)):
+        note = f"  ({wc} err)" if wc > 0 else "  (0 err)"
+        ax.text(min(101.0, max(aa, ar) + 1.0), i, f"{aa:.1f}% acc / {ar:.0f}% auto{note}", va="center", fontsize=7.6, color="#1e293b")
+
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=8.5)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 132)
+    ax.set_xlabel("Percentage (%)", fontsize=9.5)
+    ax.set_title("PatramShield Performance Across All 11 Track-3 Stress Categories", fontsize=11, fontweight="bold", pad=22)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.07), ncol=2, fontsize=8.4, frameon=False)
+    ax.grid(True, axis="x", alpha=0.25)
+    plt.tight_layout()
+    out = fig_dir / "stress_categories_bar.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def _plot_resampling_bands(data: Dict[str, Any], fig_dir: Path) -> Optional[Path]:
+    """200-split random cal/test resampling stability bands for % accepted & accepted accuracy."""
+    syn = data.get("suites", {}).get("PatramSafe-India-480") or next(iter(data.get("suites", {}).values()), None)
+    if not syn:
+        return None
+    bands = syn.get("resampling_200_splits") or {}
+    if not bands:
+        return None
+
+    keys = sorted(bands.keys(), key=lambda x: float(x))
+    x_labels = [f"{float(k)*100:g}%" for k in keys]
+    x = np.arange(len(keys))
+
+    acc_mean = [bands[k]["accepted_rate_mean"] * 100.0 for k in keys]
+    acc_p5 = [bands[k]["accepted_rate_p5"] * 100.0 for k in keys]
+    acc_p95 = [bands[k]["accepted_rate_p95"] * 100.0 for k in keys]
+
+    qa_mean = [bands[k]["accepted_accuracy_mean"] * 100.0 for k in keys]
+    qa_p5 = [bands[k]["accepted_accuracy_p5"] * 100.0 for k in keys]
+    qa_p95 = [bands[k]["accepted_accuracy_p95"] * 100.0 for k in keys]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.4, 3.8), dpi=200)
+    ax1.errorbar(
+        x, qa_mean,
+        yerr=[np.maximum(0, np.array(qa_mean) - np.array(qa_p5)), np.maximum(0, np.array(qa_p95) - np.array(qa_mean))],
+        fmt="o-", color="#059669", ecolor="#6ee7b7", elinewidth=4, capsize=5, linewidth=2.2, label="Mean [p5, p95]",
+    )
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(x_labels)
+    ax1.set_xlabel("Target Accepted-Error Tolerance")
+    ax1.set_ylabel("Accepted Accuracy (%)")
+    ax1.set_ylim(max(90.0, min(qa_p5) - 1.5), 100.5)
+    ax1.set_title("200-Split Accepted Accuracy Stability", fontsize=10.5, fontweight="bold")
+    ax1.grid(True, alpha=0.25)
+
+    ax2.errorbar(
+        x, acc_mean,
+        yerr=[np.maximum(0, np.array(acc_mean) - np.array(acc_p5)), np.maximum(0, np.array(acc_p95) - np.array(acc_mean))],
+        fmt="s-", color="#2563eb", ecolor="#93c5fd", elinewidth=4, capsize=5, linewidth=2.2, label="Mean [p5, p95]",
+    )
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(x_labels)
+    ax2.set_xlabel("Target Accepted-Error Tolerance")
+    ax2.set_ylabel("Auto-Accepted Share (%)")
+    ax2.set_ylim(0, min(105, max(acc_p95) + 12))
+    ax2.set_title("200-Split Automation Stability", fontsize=10.5, fontweight="bold")
+    ax2.grid(True, alpha=0.25)
+
+    plt.tight_layout()
+    out = fig_dir / "conformal_resampling_bands.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def generate_failure_gallery(
+    cases: List[Dict[str, Any]],
+    output_path: Path,
+) -> Optional[Path]:
+    """Render a 3-panel visual crop gallery (Caught Error, Safe Abstention, Honest Residual Miss) from real test images."""
+    if not cases:
+        return None
+    n = len(cases)
+    fig, axes = plt.subplots(1, n, figsize=(4.2 * n, 3.05), dpi=200, squeeze=False)
+    for idx, case in enumerate(cases):
+        ax = axes[0][idx]
+        img = Image.open(case["image_path"]).convert("RGB")
+        w, h = img.size
+        bbox = case.get("bbox")
+        if bbox and len(bbox) == 4:
+            pad_x, pad_y = int(0.12 * w), int(0.065 * h)
+            x0 = max(0, int(bbox[0] * w) - pad_x)
+            y0 = max(0, int(bbox[1] * h) - pad_y)
+            x1 = min(w, int(bbox[2] * w) + pad_x)
+            y1 = min(h, int(bbox[3] * h) + int(0.08 * h))
+            crop = img.crop((x0, y0, x1, y1))
+            if case.get("category") != "skew":
+                draw = ImageDraw.Draw(crop)
+                bx0 = max(2, int(bbox[0] * w) - x0 - 4)
+                by0 = max(2, int(bbox[1] * h) - y0 - 4)
+                bx1 = min(crop.width - 2, int(bbox[2] * w) - x0 + 4)
+                by1 = min(crop.height - 2, int(bbox[3] * h) - y0 + 4)
+                col = case.get("box_color", "#dc2626")
+                draw.rectangle([bx0, by0, bx1, by1], outline=col, width=3)
+            # Standardize panel aspect cleanly via letterbox fit so all 3 panels align horizontally
+            target_w, target_h = 460, 210
+            crop.thumbnail((target_w, target_h), Image.Resampling.LANCZOS)
+            canvas = Image.new("RGB", (target_w, target_h), (248, 250, 252))
+            ox = (target_w - crop.width) // 2
+            oy = (target_h - crop.height) // 2
+            canvas.paste(crop, (ox, oy))
+            crop = canvas
+        else:
+            crop = img
+        ax.imshow(crop)
+        ax.axis("off")
+        ax.set_title(case["title"], fontsize=9.8, fontweight="bold", color=case.get("title_color", "#0f172a"), pad=6)
+        wrapped = textwrap.fill(case["caption"], width=48)
+        ax.text(
+            0.5, -0.06, wrapped,
+            transform=ax.transAxes, ha="center", va="top", fontsize=7.8, color="#334155", linespacing=1.28,
+        )
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.90, bottom=0.26, wspace=0.12)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path)
+    plt.close(fig)
+    return output_path
+
+
+def generate_all_plots(results_path: Path, fig_dir: Path) -> List[Path]:
     data = json.loads(results_path.read_text(encoding="utf-8"))
     fig_dir.mkdir(parents=True, exist_ok=True)
-    saved: list[Path] = []
+    saved: List[Path] = []
 
-    syn = data.get("suites", {}).get("PatramSafe-India-90")
-    if not syn:
-        suites = data.get("suites", {})
-        if not suites:
-            raise ValueError("No suite results found in JSON.")
-        syn = next(iter(suites.values()))
+    saved.append(_plot_tradeoff_curve_main(data, fig_dir))
+    p_stress = _plot_stress_categories(data, fig_dir)
+    if p_stress:
+        saved.append(p_stress)
+    p_resamp = _plot_resampling_bands(data, fig_dir)
+    if p_resamp:
+        saved.append(p_resamp)
 
-    ablations = syn["ablations"]
-
-    # 1. Risk-Coverage Curve (Baseline vs Full PatramShield)
-    fig, ax = plt.subplots(figsize=(7.5, 4.8), dpi=180)
-    styles = {
-        "baseline_vanilla": ("#dc2626", "--", "Baseline (Vanilla Patram 1.5)"),
-        "scan_and_invariants": ("#d97706", "-.", "+ Scan Gate & Invariants"),
-        "logprobs_and_conformal": ("#2563eb", ":", "+ White-Box Logprobs & CRC"),
-        "full_patram_shield": ("#059669", "-", "Full PatramShield (+ OCR 3.0 Re-Read)"),
-    }
-    for key, (color, ls, label) in styles.items():
-        if key not in ablations:
-            continue
-        curve = ablations[key].get("risk_coverage_curve", [])
-        if curve:
-            cov = [p["coverage"] * 100 for p in curve]
-            ser = [p["overall_ser"] * 100 for p in curve]
-            ax.plot(cov, ser, linestyle=ls, color=color, linewidth=2.4, label=f"{label} (AURC={ablations[key]['aurc']:.4f})")
-    ax.axhline(syn.get("target_ser_alpha", 0.01) * 100, color="#64748b", linestyle=":", linewidth=1.4, label="Target SLA alpha = 1.0% SER")
-    ax.set_xlabel("Automation Rate / Coverage (%)", fontsize=11)
-    ax.set_ylabel("Silent Error Rate (%)", fontsize=11)
-    ax.set_title("PatramShield Risk-Coverage Curve (PatramSafe-India-90 Test Split)", fontsize=12, fontweight="bold")
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=8.5, loc="upper left")
-    plt.tight_layout()
-    p1 = fig_dir / "risk_coverage_curve.png"
-    fig.savefig(p1)
-    plt.close(fig)
-    saved.append(p1)
-
-    # 2. Ablation SER vs Automation Rate
-    labels = [k.replace("_", "\n") for k in ablations.keys()]
-    sers = [ablations[k]["silent_error_rate"] * 100 for k in ablations.keys()]
-    covs = [ablations[k]["automation_rate"] * 100 for k in ablations.keys()]
-    x = np.arange(len(labels))
-    w = 0.36
-    fig, ax1 = plt.subplots(figsize=(8.2, 4.8), dpi=180)
-    b1 = ax1.bar(x - w / 2, sers, width=w, color="#ef4444", label="Silent Error Rate (%) [Lower is better]")
-    ax1.set_ylabel("Silent Error Rate (%)", color="#b91c1c", fontsize=11)
-    ax1.tick_params(axis="y", labelcolor="#b91c1c")
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(labels, fontsize=9)
-    ax2 = ax1.twinx()
-    b2 = ax2.bar(x + w / 2, covs, width=w, color="#10b981", alpha=0.85, label="Automation Rate (%) [Higher is better]")
-    ax2.set_ylabel("Automation Rate (%)", color="#047857", fontsize=11)
-    ax2.tick_params(axis="y", labelcolor="#047857")
-    ax2.set_ylim(0, 110)
-    ax1.set_title("Layer-by-Layer Ablation: Silent Error Reduction vs Automation Rate", fontsize=12, fontweight="bold")
-    lines = [b1, b2]
-    ax1.legend(lines, [l.get_label() for l in lines], loc="upper right", fontsize=8.5)
-    plt.tight_layout()
-    p2 = fig_dir / "ablation_ser_coverage.png"
-    fig.savefig(p2)
-    plt.close(fig)
-    saved.append(p2)
-
-    # 3. Per-Field Selective Accuracy & Silent Error Rate (Full PatramShield)
-    full = ablations.get("full_patram_shield", next(iter(ablations.values())))
-    pf = full.get("per_field", {})
-    if pf:
-        fnames = list(pf.keys())
-        sel_acc = [pf[f]["selective_accuracy"] * 100 for f in fnames]
-        f_ser = [pf[f]["silent_error_rate"] * 100 for f in fnames]
-        y = np.arange(len(fnames))
-        fig, ax = plt.subplots(figsize=(8.4, max(4.5, 0.34 * len(fnames))), dpi=180)
-        ax.barh(y, sel_acc, color="#2563eb", alpha=0.88, label="Selective Accuracy (%)")
-        ax.barh(y, f_ser, color="#ef4444", alpha=0.9, label="Silent Error Rate (%)")
-        ax.set_yticks(y)
-        ax.set_yticklabels(fnames, fontsize=8.5)
-        ax.invert_yaxis()
-        ax.set_xlim(0, 105)
-        ax.set_xlabel("Percentage (%)")
-        ax.set_title("Per-Field Selective Accuracy & Silent Error Rate (Full PatramShield)", fontsize=11.5, fontweight="bold")
-        ax.legend(loc="lower right", fontsize=8.5)
-        ax.grid(True, axis="x", alpha=0.25)
-        plt.tight_layout()
-        p3 = fig_dir / "per_field_accuracy.png"
-        fig.savefig(p3)
-        plt.close(fig)
-        saved.append(p3)
-
-    # 4. Conformal SLA Calibration (Target alpha vs Empirical SER & Automation Rate)
-    multi_alpha = syn.get("multi_alpha_calibration") or []
-    if multi_alpha:
-        alphas_pct = [row["target_alpha"] * 100.0 for row in multi_alpha]
-        emp_sers_pct = [row["empirical_ser"] * 100.0 for row in multi_alpha]
-        auto_pct = [row["automation_rate"] * 100.0 for row in multi_alpha]
-        sel_acc_pct = [row["selective_accuracy"] * 100.0 for row in multi_alpha]
-
-        fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(10.2, 4.4), dpi=180)
-
-        max_a = max(max(alphas_pct), max(emp_sers_pct), 1.0) * 1.15
-        diag_x = np.linspace(0.0, max_a, 100)
-        ax_l.fill_between(diag_x, 0.0, diag_x, color="#dcfce7", alpha=0.55, label="Safe Region (SER <= alpha)")
-        ax_l.plot(diag_x, diag_x, linestyle="--", color="#64748b", linewidth=1.6, label="Guarantee Bound (y = x)")
-        ax_l.plot(alphas_pct, emp_sers_pct, marker="o", markersize=8, linewidth=2.4, color="#059669", label="Empirical Test SER")
-        sla_offsets = [(0, -15), (12, 9), (0, 9), (0, 9)]
-        for idx, (a_p, s_p) in enumerate(zip(alphas_pct, emp_sers_pct)):
-            dx, dy = sla_offsets[idx] if idx < len(sla_offsets) else (0, 9)
-            ax_l.annotate(
-                f"{s_p:.2f}%",
-                (a_p, s_p),
-                textcoords="offset points",
-                xytext=(dx, dy),
-                ha="center",
-                fontsize=8.5,
-                fontweight="bold",
-                color="#065f46",
-            )
-        ax_l.set_xlim(-0.15, max_a)
-        ax_l.set_ylim(-0.45, max_a)
-        ax_l.set_xlabel("Target Silent Error SLA alpha (%)", fontsize=10)
-        ax_l.set_ylabel("Empirical Test Silent Error Rate (%)", fontsize=10)
-        ax_l.set_title("Conformal Guarantee: Empirical SER <= alpha", fontsize=11, fontweight="bold")
-        ax_l.grid(True, alpha=0.25)
-        ax_l.legend(fontsize=8, loc="upper left")
-
-        x_idx = np.arange(len(alphas_pct))
-        bars = ax_r.bar(x_idx, auto_pct, width=0.52, color="#2563eb", alpha=0.88, label="Automation Rate (%)")
-        for idx, (bar, ap, sa) in enumerate(zip(bars, auto_pct, sel_acc_pct)):
-            ax_r.text(
-                bar.get_x() + bar.get_width() / 2.0,
-                ap + 2.2,
-                f"{ap:.1f}%\n(Acc {sa:.1f}%)",
-                ha="center",
-                va="bottom",
-                fontsize=8,
-                fontweight="bold",
-                color="#1e3a8a",
-            )
-        ax_r.set_xticks(x_idx)
-        ax_r.set_xticklabels([f"{a:.1f}%" for a in alphas_pct], fontsize=9.5)
-        ax_r.set_ylim(0, min(115, max(auto_pct + [60.0]) + 22))
-        ax_r.set_xlabel("Target Silent Error SLA alpha (%)", fontsize=10)
-        ax_r.set_ylabel("Automation Rate (%)", fontsize=10)
-        ax_r.set_title("Straight-Through Automation Across Risk SLAs", fontsize=11, fontweight="bold")
-        ax_r.grid(True, axis="y", alpha=0.25)
-        plt.tight_layout()
-        p_sla = fig_dir / "conformal_sla_calibration.png"
-        fig.savefig(p_sla)
-        plt.close(fig)
-        saved.append(p_sla)
-
-    # 5. Quantization Pareto (render only when >=3 working precisions exist; remove stale chart otherwise)
-    qbench = data.get("quantization_benchmark") or []
-    p4 = fig_dir / "quantization_pareto.png"
-    if len(qbench) >= 3:
-        costs = [
-            float(q.get("cost_per_1k_pages_measured_gpu_usd", q.get("cost_per_1k_pages_t4_usd", 0.0)))
-            for q in qbench
-        ]
-        sers_q = [float(q["patram_shield_ser"]) * 100.0 for q in qbench]
-        gpu_label = qbench[0].get("gpu", "Measured GPU")
-        hourly = qbench[0].get("gpu_hourly_usd")
-        rate_str = f" at USD {hourly:.2f}/hr" if hourly is not None else ""
-
-        fig, ax = plt.subplots(figsize=(7.6, 4.8), dpi=180)
-        colors = ["#2563eb", "#059669", "#d97706", "#7c3aed"]
-        offsets = [(-22, 16), (16, -20), (-22, 16), (14, 16)]
-        for i, (q, cost_v, ser_v) in enumerate(zip(qbench, costs, sers_q)):
-            vram = q.get("peak_vram_gb") or 6.0
-            auto_v = q.get("patram_shield_automation_rate", 0.0) * 100.0
-            ax.scatter(
-                cost_v,
-                ser_v,
-                s=max(90.0, vram * 22.0),
-                color=colors[i % len(colors)],
-                alpha=0.85,
-                edgecolors="#0f172a",
-                linewidths=1.0,
-                label=f"{q['quantization']} ({q['pages_per_min']:.1f} pg/min, {vram:.1f}GB, auto {auto_v:.0f}%)",
-            )
-            dx, dy = offsets[i % len(offsets)]
-            ax.annotate(
-                q["quantization"].upper(),
-                (cost_v, ser_v),
-                textcoords="offset points",
-                xytext=(dx, dy),
-                fontsize=9,
-                fontweight="bold",
-            )
-        c_min, c_max = min(costs), max(costs)
-        c_pad = max(0.08, (c_max - c_min) * 0.25)
-        s_max = max(sers_q + [0.5])
-        ax.set_xlim(max(0.0, c_min - c_pad), c_max + c_pad)
-        ax.set_ylim(-0.18, s_max * 1.35 + 0.25)
-        ax.set_xlabel(f"Estimated Cost per 1,000 Pages on {gpu_label}{rate_str} (USD)", fontsize=9.8)
-        ax.set_ylabel("PatramShield Silent Error Rate (%)", fontsize=10.5)
-        ax.set_title("Quantization Trade-Off: Measured GPU Cost vs SER (Bubble Size = VRAM)", fontsize=11, fontweight="bold")
-        ax.grid(True, alpha=0.25)
-        ax.legend(fontsize=8.2, markerscale=0.55, loc="upper right", framealpha=0.92)
-        plt.tight_layout()
-        fig.savefig(p4)
-        plt.close(fig)
-        saved.append(p4)
-    elif p4.exists():
-        p4.unlink()
+    # Remove stale legacy plots that no longer match the Track 3 framing
+    for stale in ("per_field_accuracy.png", "quantization_pareto.png", "ablation_ser_coverage.png", "conformal_sla_calibration.png"):
+        sp = fig_dir / stale
+        if sp.exists():
+            sp.unlink()
 
     return saved
 

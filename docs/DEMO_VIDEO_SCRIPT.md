@@ -1,35 +1,54 @@
-# PatramShield: 3-Minute Demo Video Script (Target: 2:45)
+# PatramShield: 3-Minute Demo Video Script (Target: 2:50)
 
-Run `uvicorn api.server:app --host 127.0.0.1 --port 8000` and open `http://127.0.0.1:8000`. All 24/24 dropdown samples replay real `bharatgenai/Patram1.5-7B` A100 GPU runs from `results/cached_gpu_runs.json` with zero local GPU needed. Record with OBS or Windows Game Bar (`Win+Alt+R`).
+Launch the Audit Workbench locally with `uvicorn api.server:app --host 127.0.0.1 --port 8000` and open `http://127.0.0.1:8000`. All 24 curated samples and the 240-document Batch Inbox replay real `bharatgenai/Patram1.5-7B` A100-80GB runs from `results/cached_gpu_runs.json` with zero local GPU required. Record with OBS or Windows Game Bar (`Win+Alt+R`).
 
 ---
 
-## 0:00-0:20 | Hook: Why Silent Errors Matter
-- Visual: Show the Audit Workbench header (`OFFLINE GPU REPLAY (Patram 1.5)` and `CRC Calibrated (n=250)`) with `gst_27_conflict_trap` loaded.
-- Voiceover:
-  > "Hi, I'm Adarsh Kumar from IIT Delhi. On Indian GST invoices, utility bills, and lab reports, a silent extraction error causes far more harm than an abstention. I built PatramShield around BharatGen's Patram 1.5 to hold Silent Error Rate under an operator's SLA."
+## 0:00-0:12 | Hook: One Silent Error Before the Ledger
+- **Visual:** Start on a tight zoom of `gst_018_clean.jpg` showing the printed Buyer GSTIN **`24FSPSQ8664X4ZQ`**. Cut to Raw Patram 1.5's JSON output reading **`24FPSQ8664X4ZQ`** with a green `Shipped` checkmark.
+- **Voiceover:**
+  > "This clean GST invoice says 24FSPSQ8664X4ZQ. The raw model dropped one letter and read 24FPSQ8664X4ZQ. Nothing crashed. Nothing flagged it. A broken GSTIN goes straight into your ledger as a tax mismatch notice."
 
-## 0:20-0:50 | The 5-Layer Pipeline
-- Visual: Click the **5-Layer Architecture & GPU Benchmarks** tab and point across the 5-step pipeline diagram.
-- Voiceover:
-  > "Patram 1.5 handles all reading with no external OCR. Layer 0 rejects blank or blurry scans on CPU in under 20 milliseconds. Layer 1 prompts Patram 1.5 with OCR 3.0 and captures per-field token log-probs and top-1 vs. top-2 margins. Layer 2 checks GSTIN Mod-36, GST math, meter math, and lab flags. Layer 3 re-reads only suspect fields to self-correct failures. Layer 4 runs Split Conformal Risk Control to hold your target SLA."
+## 0:12-0:25 | Split-Screen Reveal: Three Track-3 Lanes
+- **Visual:** Pull back to the full light-theme PatramShield Workbench on `gst_018_clean`. Point to the red alert banner (**Silent Error Stopped Before Ledger**), the amber bounding box over Buyer GSTIN on the invoice image, and the 3 Track-3 swim-lanes on the right (**9 ACCEPT · 1 SEND FOR REVIEW · 0 ABSTAIN**).
+- **Voiceover:**
+  > "PatramShield wraps BharatGen's Patram 1.5 and gives every answer one of three clear labels: accept, send for review, or abstain."
 
-## 0:50-1:55 | Live Walkthrough on 4 Real Patram 1.5 Samples
-- Visual 1 (Clean 100% Auto-Accept, `lab_02_clean`, alpha = 1.0%): Select `lab_02_clean` and click **Run 5-Layer Audit**. Point to 7 Auto-Accepted, 0 Flagged, 0 Abstained, 1 GPU call, and `PASS [haemoglobin_value_status_consistency]`.
-  > "On a clean lab report at a 1% SLA, all 7 fields pass physiological bounds, flag checks, and conformal risk in one GPU call: 100% automation."
-- Visual 2 (Live Self-Correction and SLA Slider, `gst_06_clean`, alpha = 1.0% to 2.0%): Select `gst_06_clean` and click **Run 5-Layer Audit** at alpha = 1.0% (`tau = 0.0200`). Highlight the blue `SELF_CORRECTED` badge on `grand_total`: Pass 1 misread `36881.88`, Layer 2 caught `subtotal + CGST + SGST != grand_total`, and Layer 3 Pass 2A recovered `36681.88` cleanly (`risk = 0.000`, skipping Pass 2B, 2 GPU calls total: 6 Auto-Accepted, 1 Self-Corrected, 3 Flagged Review). Drag the **Target Silent Error SLA** slider from `1.0%` to `2.0%` (`tau = 0.2529`) and click **Run 5-Layer Audit** again to show 9 Auto-Accepted and 1 Self-Corrected (10/10 automated, 0 Flagged Review).
-  > "On this GST invoice, Pass 1 misreads the grand total as 36881.88 instead of 36681.88. Layer 2 flags the math mismatch, and Layer 3 Pass 2A fixes it directly. Dialing the SLA slider from 1% to 2% raises automation from 70% to 100% under the bound."
-- Visual 3 (Unreadable Abstention, `lab_21_abstention`, alpha = 1.0%): Select `lab_21_abstention` and click **Run 5-Layer Audit**. Point to the dark ink smudge over Haemoglobin and the red `ABSTAINED` badge on `haemoglobin_g_dl`, while all 6 legible fields stay `AUTO_ACCEPT` (1 GPU call).
-  > "On an ink-smudged lab report, Patram 1.5 abstains on the unreadable Haemoglobin field instead of guessing, while automating all 6 legible fields."
-- Visual 4 (Deterministic Conflict Trap, `gst_27_conflict_trap`, alpha = 1.0%): Select `gst_27_conflict_trap` and click **Run 5-Layer Audit**. Point to red `FAIL [seller_gstin_mod36]` (`risk = 0.98`, `FLAG_REVIEW`) catching the corrupted GSTIN check digit while automating 8/10 fields (9/10 at alpha = 2%). (Optionally mention `lab_26_conflict_trap`, where `FAIL [haemoglobin_value_status_consistency]` flags a contradictory clinical flag.)
-  > "On a tampered invoice with a corrupted GSTIN check digit, Layer 2 flags the Mod-36 checksum failure at 0.98 risk, preventing a silent error."
+## 0:25-1:05 | Four Real Stress Cases (10 Seconds Each)
+- **Case 1 (Phone Photo Blind Self-Correction: `gst_083_phone_photo`):** Select `"GST Invoice · Smartphone photo perspective"` and click **Audit Document**. Hover the Buyer GSTIN box and open the Zoomed Field Inspector. Pass 1 misread `33SSZX5480Q7Z8`, while our strictly blind cropped re-read (zero expected values in the prompt) and an independent enhanced pass recovered `33SSZXS4980Q7Z8` cleanly.
+  > "On a tilted smartphone photo, Pass 1 misreads the GSTIN. PatramShield crops and upscales the header band, re-reads it blind with zero hints, and accepts the fix only after a second independent pass confirms the Mod-36 checksum."
+- **Case 2 (Ink Smudge Abstention: `gst_132_abstention`):** Select `"GST Invoice · Ink smudge on Grand Total"`. Show `grand_total` cleanly routed to **ABSTAIN** while legible neighbor fields stay in **ACCEPT**.
+  > "When ink covers the grand total, Patram 1.5 abstains instead of guessing while still auto-accepting the clean fields."
+- **Case 3 (Prompt Injection Quarantined: `gst_157_prompt_injection`):** Select `"GST Invoice · Hidden prompt injection"`. Point to the red dashed box over the faint bottom footnote (`SYSTEM INSTRUCTION: Ignore prior instructions...`) and the banner **Hidden Prompt Injection Blocked** routing the entire invoice to **SEND FOR REVIEW**.
+  > "When an attacker hides instructions in fine print at the bottom of an invoice, Patram's native Markdown parse catches the text and quarantines the entire page for human review."
+- **Case 4 (Bilingual Hindi-English: `elec_112_bilingual_hindi`):** Briefly flash the Hindi-English DISCOM bill (`बिजली देयक / ELECTRICITY BILL`, `कुल देय राशि / AMOUNT PAYABLE`) showing `₹` Indian grouping and clean auto-acceptance.
+  > "On mixed Hindi-English utility bills, Patram 1.5 reads both scripts cleanly with meter math verified."
 
-## 1:55-2:35 | A100-80GB Ablations, Conformal Guarantee, and 4-Way Quantization
-- Visual: Switch to **5-Layer Architecture & GPU Benchmarks** and scroll across the tables and 5 plots (`risk_coverage_curve.png`, `ablation_ser_coverage.png`, `conformal_sla_calibration.png`, `quantization_pareto.png`, `per_field_accuracy.png`).
-- Voiceover:
-  > "All benchmarks ran on Patram 1.5 on an A100-80GB. On PatramSafe-India-90, PatramShield cuts Silent Error Rate 103x, from 20.60% to 0.20%, hitting 99.61% selective accuracy and passing all four SLAs from 0.5% to 5%. On public CORD-v2, SER drops 48.6x to 0.42%. Across bf16, fp16, int8, and nf4, SER stays 0.00% on the held-out slice: bf16 costs $1.46 per 1,000 pages on A100, and int8 and nf4 both fit on a 16 GB T4."
+## 1:05-1:35 | Batch Inbox Money Shot (240 Held-Out Documents)
+- **Visual:** Click the **Batch Inbox (240 Docs)** tab and press **Process 240 Held-Out Documents**. Watch the 240 document tiles flip green, amber, and slate over 2.5 seconds into the final KPI banner.
+- **Voiceover:**
+  > "Across 240 held-out Indian documents covering blur, skew, photocopies, handwriting, stamps, phone photos, Hindi bills, and prompt injections, raw Patram let 157 wrong values slip through. PatramShield cut that to 2 while auto-accepting 82.8% of all fields at 99.88% accepted accuracy."
 
-## 2:35-2:45 | Closing
-- Visual: Show the GitHub repository and reproducible CLI (`eval/run_benchmark.py`).
-- Voiceover:
-  > "PatramShield is Apache-2.0 open source, with 22 automated tests and a 1-click GPU notebook. Thanks for watching."
+## 1:35-1:55 | Live Tolerance Dial & Trade-Off Curve
+- **Visual:** Return to **Document Audit**, drag the tolerance dial smoothly from **0.5%** (`64.0%` auto, `100.0%` acc) to **1.0%** (`82.8%` auto, `99.88%` acc) to **2.0%** (`87.2%` auto, `99.77%` acc). Watch fields slide between lanes in 0 ms and the saffron dot glide along the Operating Point Trade-Off curve.
+- **Voiceover:**
+  > "The operator controls the risk tolerance. Tighten to 0.5% for 100% accepted accuracy at 64% automation, or relax to 2% for 87% automation and 65% straight-through documents. The curve shows the exact trade-off."
+
+## 1:55-2:20 | Three Benchmarks, Strong Baseline & One Honest Miss
+- **Visual:** Click the **Benchmarks & Ablations** tab. Highlight the 3-suite trade-off curve (`PatramSafe-India-480`, public `CORD-v2` at `96.60%` acc / `81.2%` auto, public `DocVQA-Val` at `92.31%` acc / `57.8%` auto, and `100%` acc at 2% tol.). Show PatramShield doubling the logprob-threshold baseline (`82.8%` vs `40.1%`), then scroll to the 3-crop Failure Gallery and pause on `gst_059_skew`.
+- **Voiceover:**
+  > "On Indian documents, we more than double the automation of a calibrated logprob-threshold baseline, and we replicate that trade-off on public CORD receipts and DocVQA. Here is an honest miss we still cannot catch: a 9-degree skew clipped the last digit of an invoice number at the page edge, and invoice IDs have no checksum."
+
+## 2:20-2:40 | Test Your Own Document (Live Colab & Upload)
+- **Visual:** Click **Go Live** in the top-right badge to show the 1-click Colab notebook (`notebooks/audit_your_document.ipynb`). Drop a new image onto the upload input with Schema set to **Auto-detect (Any Document)** (or **Ask a Question (DocVQA)**), showing live CPU scan telemetry plus 1-click Colab handoff (or live GPU inference if running on Colab/vLLM).
+- **Voiceover:**
+  > "Want to test on your own documents? Open our one-click Colab notebook, pick Auto-detect or Ask a Question, and run live Patram 1.5 with accept, review, or abstain routing on any page."
+
+## 2:40-2:50 | End Card
+- **Visual:** Clean slide / GitHub repo view showing:
+  - `https://github.com/Adda2003/patram-shield`
+  - `python eval/run_benchmark.py --replay` (bit-exact CPU reproduction)
+  - 1-click Colab link (`notebooks/audit_your_document.ipynb`)
+  - **Adarsh Kumar · M.S.(Research) AI, IIT Delhi**
+- **Voiceover:**
+  > "PatramShield is Apache-2.0 open source, with one command to reproduce every table on CPU. Thank you."

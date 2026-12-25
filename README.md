@@ -1,166 +1,156 @@
 # PatramShield
 
-Selective-prediction wrapper around BharatGen `bharatgenai/Patram1.5-7B` built for the Patram Innovision Hackathon (Track 3: Zero Silent Errors).
+**Patram reads. PatramShield decides when a person should look.**
+
+Track 3 (**Zero Silent Errors**) submission for the **Patram Innovision Hackathon by BharatGen**, built around `bharatgenai/Patram1.5-7B` (Apache-2.0) as the sole document reader (no external OCR). Every extracted field or QA answer is returned with one of three Track-3 statuses: **`accept`**, **`send_for_review`**, or **`abstain`**.
+
+- **1-Click Live Judge Demo (Google Colab T4/L4/A100):** [Open `notebooks/audit_your_document.ipynb` in Colab](https://colab.research.google.com/github/Adda2003/patram-shield/blob/main/notebooks/audit_your_document.ipynb)
+- **2-Page Write-Up:** [`docs/SUBMISSION_WRITEUP.md`](docs/SUBMISSION_WRITEUP.md)
+- **3-Minute Demo Script:** [`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)
 
 ---
 
-## Why Silent Errors Matter
+## 1. One-Command Bit-Exact Reproduction (CPU, Zero GPU Needed)
 
-When an automated pipeline reads `Rs. 14,820.00` instead of `Rs. 14,280.00` on a GST invoice, flips a digit in a 15-character GSTIN, or outputs an abnormal haemoglobin value alongside a `NORMAL` flag, nothing downstream crashes. The JSON is valid and quietly corrupts ledgers, billing, or patient records. An explicit abstention is easy to route to human review; a silent error is not.
-
-PatramShield keeps `bharatgenai/Patram1.5-7B` as the sole document reader (no external OCR engine) inside a five-layer verification pipeline to keep the Silent Error Rate (SER) under an operator-chosen SLA $\alpha$ while keeping straight-through automation high.
-
-## How the 5-Layer Pipeline Works
-
-Layer 0 runs on CPU in under 20ms before any GPU call. It measures 2D Laplacian blur, contrast, clipping, foreground ink density, resolution, and coarse skew angle so blank or unreadable scans get rejected before spending GPU tokens.
-
-Layer 1 prompts `bharatgenai/Patram1.5-7B` with OCR 3.0 formatting and explicit abstention rules (`do_sample=False`, `output_scores=True`). Instead of relying on verbal confidence, it aligns per-token probabilities directly to each JSON value span and extracts weakest-token probability (`min_token_prob`), top-1 vs. top-2 probability margin (`min_top1_top2_margin`), and Shannon entropy.
-
-Layer 2 runs deterministic Indian domain checks at zero GPU cost: the official 15-character GSTIN Mod-36 checksum, CGST/SGST symmetry, `subtotal + CGST + SGST == grand_total`, electricity meter subtraction (`present - previous == units_consumed`) and Indian tariff slab plausibility, chronological date ordering, and clinical physiological bounds plus reference-range flag consistency.
-
-Layer 3 runs targeted OCR 3.0 re-reads only on suspect fields (failed hard invariants, missing values, or unverified low-confidence fields). Fields that already pass a strong hard invariant are skipped. Pass 2A runs a focused re-read first and immediately marks the field `SELF_CORRECTED` when it resolves a failed hard invariant; an enhanced-image Pass 2B runs only on genuinely degraded scans when Pass 2A did not resolve the issue.
-
-Layer 4 calibrates a Split Conformal Risk Control (CRC) threshold $\hat{\tau}(\alpha)$ on a held-out calibration split. Each field receives a risk score combining white-box token uncertainty (with a `0.25x` risk discount when a strong hard invariant passes), scan telemetry, and escalation outcomes. At test time, every field routes to `AUTO_ACCEPT`, `SELF_CORRECTED`, `FLAG_REVIEW`, or `ABSTAINED` with finite-sample Silent Error Rate control ($\text{SER} \le \alpha$).
-
----
-
-## Benchmark Suites (Zero Real PII)
-
-All reported metrics come from executed `1x NVIDIA A100-SXM4-80GB` runs of `bharatgenai/Patram1.5-7B` across two suites plus a 4-way quantization sweep:
-- `PatramSafe-India-90` (`scripts/generate_dataset.py`): 90 deterministically generated synthetic Indian documents (30 calibration / 60 held-out test; 250 cal / 500 test fields) covering GST Tax Invoices (30), Electricity Bills (30), and Clinical Lab Reports (30). The set includes clean layouts, 5 scan degradations (blur, skew, low-DPI, shadow gradient, stamp+speckle), ink-smudged abstention fields, and subtle arithmetic, checksum, and clinical flag contradiction traps. Every image carries a synthetic watermark and contains zero real PII.
-- `CORD-v2` (`naver-clova-ix/cord-v2`, CC-BY-4.0): 100 public real-world receipts (40 calibration / 60 held-out test; 160 cal / 240 test fields) verified with receipt `subtotal + tax = total` arithmetic.
-- 4-Way Quantization Benchmark (`bf16`, `fp16`, `int8`, `nf4`): evaluated on an 18-document strictly held-out test slice (150 fields, 6 per domain) reusing the 250-field calibrated `PatramSafe-India-90` conformal controller. Keeping Patram 1.5's custom vision encoder, projector, `norm`, and `lm_head` layers unquantized via `llm_int8_skip_modules` stabilizes both `int8` (10.67 GB VRAM) and `nf4` (13.59 GB VRAM), so both fit on a single 16 GB T4 GPU while holding 0.00% SER.
-- Optional online extension: `src/patram_shield/benchmarks/public_loaders.py` also includes a `DocVQA + Unanswerable Probes` loader (`lmms-lab/DocVQA`, Apache-2.0) for online VQA abstention runs (not included in the A100 tables below).
-
----
-
-## Evaluation Results (`bharatgenai/Patram1.5-7B`)
-
-<!-- GPU_RESULTS_START -->
-**Hardware:** `1x NVIDIA A100-SXM4-80GB` | **Model:** `bharatgenai/Patram1.5-7B` (`bf16`) | **Run UTC:** `2026-12-23T02:26:27Z`
-
-#### PatramSafe-India-90 (Target SER $\alpha = 0.01$)
-
-| Ablation | Silent Error Rate (SER) | Selective Acc | Automation Rate | Unreadable Abst. F1 | Error-Det. F1 | AURC | ECE | Avg GPU Calls |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `baseline_vanilla` | 20.60% | 79.15% | 98.8% | 0.800 | 0.104 | 0.1871 | 0.1058 | 1.00 |
-| `native_abstention` | 15.20% | 83.76% | 93.6% | 0.390 | 0.457 | 0.1447 | 0.0597 | 1.00 |
-| `scan_and_invariants` | 2.40% | 96.83% | 75.6% | 0.210 | 0.888 | 0.0369 | 0.0708 | 0.88 |
-| `logprobs_and_conformal` | 0.20% | 99.60% | 50.2% | 0.210 | 0.641 | 0.0365 | 0.0471 | 0.88 |
-| `full_patram_shield` | 0.20% | 99.61% | 51.0% | 0.208 | 0.645 | 0.0356 | 0.0465 | 1.55 |
-
-#### PatramSafe-India-90: Multi-$\alpha$ Conformal SLA Calibration
-
-| Target SLA ($\alpha$) | Calibrated $\hat{\tau}$ | Empirical SER | Selective Acc | Automation Rate | Guarantee ($\text{SER} \le \alpha$) |
-|---:|---:|---:|---:|---:|:---:|
-| 0.5% | 0.0014 | 0.20% | 99.21% | 25.2% | PASS |
-| 1.0% | 0.0200 | 0.20% | 99.61% | 51.0% | PASS |
-| 2.0% | 0.2529 | 0.60% | 99.18% | 73.2% | PASS |
-| 5.0% | 0.9500 | 2.00% | 97.35% | 75.6% | PASS |
-
-#### CORD-v2 (Target SER $\alpha = 0.01$)
-
-| Ablation | Silent Error Rate (SER) | Selective Acc | Automation Rate | Unreadable Abst. F1 | Error-Det. F1 | AURC | ECE | Avg GPU Calls |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `baseline_vanilla` | 20.42% | 75.74% | 84.2% | 0.800 | 0.608 | 0.2359 | 0.1262 | 1.00 |
-| `native_abstention` | 19.17% | 76.77% | 82.5% | 0.828 | 0.646 | 0.2351 | 0.1163 | 1.00 |
-| `scan_and_invariants` | 15.42% | 77.84% | 69.6% | 0.830 | 0.667 | 0.2420 | 0.1247 | 0.97 |
-| `logprobs_and_conformal` | 0.42% | 96.43% | 11.7% | 0.830 | 0.599 | 0.1623 | 0.1211 | 0.97 |
-| `full_patram_shield` | 0.42% | 96.00% | 10.4% | 0.808 | 0.593 | 0.1873 | 0.1346 | 2.10 |
-
-#### GPU Speed, Cost & Quantization Effects
-
-| Quantization | Measured GPU | GPU Rate | Peak VRAM | Median Latency | Pages / Min | Cost / 1k Pages | PatramShield SER | Automation Rate |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| `bf16` | 1x NVIDIA A100-SXM4-80GB | \$1.89/hr | 16.48 GB | 2.79s | 21.5 | \$1.46 | 0.00% | 70.7% |
-| `fp16` | 1x NVIDIA A100-SXM4-80GB | \$1.89/hr | 16.48 GB | 2.82s | 21.3 | \$1.48 | 0.00% | 70.7% |
-| `int8` | 1x NVIDIA A100-SXM4-80GB | \$1.89/hr | 10.67 GB | 6.39s | 9.4 | \$3.35 | 0.00% | 68.0% |
-| `nf4` | 1x NVIDIA A100-SXM4-80GB | \$1.89/hr | 13.59 GB | 3.30s | 18.2 | \$1.73 | 0.00% | 65.3% |
-<!-- GPU_RESULTS_END -->
-
-### Key Benchmark Visuals
-
-| Risk-Coverage Curve | Layer-by-Layer Ablation |
-|---|---|
-| ![Risk-Coverage Curve](results/figures/risk_coverage_curve.png) | ![Ablation SER vs Automation](results/figures/ablation_ser_coverage.png) |
-
-| Multi-$\alpha$ Conformal SLA Guarantee | 4-Way Quantization Trade-Off (Measured A100 Cost) |
-|---|---|
-| ![Conformal SLA Calibration](results/figures/conformal_sla_calibration.png) | ![Quantization Pareto](results/figures/quantization_pareto.png) |
-
-![Per-Field Selective Accuracy & Silent Error Rate](results/figures/per_field_accuracy.png)
-
----
-
-## Quickstart
-
-### 1. Local Setup & Verification (CPU)
 ```bash
-python -m venv .venv
-# Windows PowerShell: .\.venv\Scripts\Activate.ps1
-# Linux / macOS:      source .venv/bin/activate
-pip install -r requirements.txt
-
-# Generate PatramSafe-India-90 (90 synthetic documents: 30 cal / 60 test)
-python scripts/generate_dataset.py
-
-# Run full unit & integration test suite
-pytest -v
+pip install -r requirements.txt && pip install -e .
+python eval/run_benchmark.py --replay
+pytest -q
 ```
 
-### 2. Run the Interactive Audit Workbench UI
+`python eval/run_benchmark.py --replay` verifies SHA-256 hashes of all 480 committed synthetic documents and replays all `730` real documents (`2,672` recorded `bharatgenai/Patram1.5-7B` A100-80GB `bf16` calls from `results/cached_gpu_runs.json`, plus zero-image-byte public evaluation metadata in `results/public_eval_metadata.json`). It reproduces every table in this README and the 2-page PDF bit-for-bit on CPU. `pytest -q` runs the `26`-test verification suite, including `tests/test_replay_reproduces_tables.py` and `test_blind_reread_prompt_has_zero_value_leakage`.
+
+Launch the local Audit Workbench (light Indian-enterprise UI with split-screen Raw Patram vs. PatramShield, bounding-box overlays, 0 ms tolerance dial, and the 240-doc Batch Inbox):
+
 ```bash
 uvicorn api.server:app --host 127.0.0.1 --port 8000
 # Open http://127.0.0.1:8000
 ```
-The workbench supports:
-- `PATRAM_BACKEND=hf` (live local GPU `bharatgenai/Patram1.5-7B` with `PATRAM_QUANT=nf4|int8|fp16|bf16`)
-- `PATRAM_BACKEND=vllm` (live vLLM OpenAI-compatible Patram 1.5 server via `VLLM_BASE_URL`)
-- `PATRAM_BACKEND=replay` (offline zero-GPU replay of recorded real GPU runs in `results/cached_gpu_runs.json`)
 
-### 3. Reproducible GPU Benchmark (One Command)
+To run live Patram 1.5 on your own documents (including arbitrary documents via `doc_type=auto` or visual QA via `doc_type=docvqa`):
+
 ```bash
-export HF_TOKEN="<YOUR_HUGGINGFACE_TOKEN>"   # Accept Apache-2.0 gate at huggingface.co/bharatgenai/Patram1.5-7B
-pip install -r requirements-gpu.txt
-
-python eval/run_benchmark.py \
-  --model bharatgenai/Patram1.5-7B \
-  --quantization bf16 \
-  --suites synthetic cord \
-  --cord-limit 120 \
-  --compare-quantizations bf16,fp16,int8,nf4 \
-  --output-dir results
-
-python scripts/plot_metrics.py
-python scripts/render_report.py
+# Option A: 1-click Google Colab (T4 / L4 / A100) -> notebooks/audit_your_document.ipynb
+# Option B: Local GPU (Transformers)
+PATRAM_BACKEND=hf PATRAM_QUANT=bf16 HF_TOKEN=<your_token> uvicorn api.server:app --port 8000
+# Option C: OpenAI-compatible vLLM server
+PATRAM_BACKEND=vllm VLLM_BASE_URL=http://localhost:8000/v1 uvicorn api.server:app --port 8001
 ```
 
-*(Pass `--suites synthetic cord docvqa` to also run the optional online `DocVQA + Unanswerable` loader.)* Or run directly in 1 click on **Kaggle (`T4 x2`)** / **Colab (`T4`)** via [`notebooks/run_patram15_gpu_eval.ipynb`](notebooks/run_patram15_gpu_eval.ipynb).
+![PatramShield Enterprise Audit Workbench](results/figures/ui_workbench_hero.png)
 
 ---
 
-## Repository Structure
+## 2. Architecture
+
+1. **Layer 0: Pre-Flight Scan Quality Gate (<20 ms CPU).** Measures Laplacian sharpness, contrast, ink density, and skew before calling the GPU. Blank or heavily blurred pages abstain early (`blur_hard_cutoff = 4.0`, validated so legible smartphone photos pass cleanly).
+2. **Layer 1: Patram 1.5 Extraction + White-Box Token Logprobs.** Greedy JSON decoding (`do_sample=False`, `output_scores=True`) maps per-token `min_token_prob`, `min_top1_top2_margin`, and entropy directly onto each extracted field's character span at zero extra GPU cost.
+3. **Layer 2: Deterministic Checks + Patram Native Markdown Parse.**
+   - Indian domain verifiers check the 15-character GSTIN Mod-36 checksum, `subtotal + CGST + SGST = grand_total`, CGST=SGST symmetry, date ordering, DISCOM meter subtraction (`present - previous = units`), clinical haemoglobin range vs. printed status flag, CORD receipt math, and generic PAN/IFSC/PIN/date/amount rules for `auto` uploads.
+   - Patram's native Markdown transcription checks cross-prompt agreement (JSON vs. Markdown), reconciles GST line-item tables (`qty x rate = amount`, sum vs. subtotal), and catches hidden prompt-injection instructions printed on the page.
+4. **Layer 3: Strictly Blind Cropped Re-Reading (Zero Hint Leakage).** Only suspect fields escalate. We crop and upscale 1.5x the semantic page band (header, table, or totals; zero ground-truth bounding boxes) and re-read with a value-free prompt containing only field names and generic instructions, never computed sums, Pass 1 values, or expected check characters. A changed value is accepted only when a second independent view agrees and resolves a failed hard check (`3/3` accurate self-corrections on held-out test docs).
+5. **Layer 4: Conditional Learn-then-Test Calibration & Track-3 Routing.** Combines frozen risk features into a score in `[0, 1]`. It then picks the largest acceptance threshold passing a Clopper-Pearson upper confidence bound on conditional error `P(wrong | accepted) <= tolerance` (with Split Conformal Risk Control joint-SER recorded alongside).
+
+---
+
+## 3. Real A100-80GB Benchmark Results (`bharatgenai/Patram1.5-7B`)
+
+![Track 3 Trade-Off Curves](results/figures/tradeoff_curve_main.png)
+
+<!-- GPU_RESULTS_START -->
+**Hardware:** `1x NVIDIA A100-SXM4-80GB` | **Model:** `bharatgenai/Patram1.5-7B` (`bf16`) | **Reproduced via:** `python eval/run_benchmark.py --replay`
+
+#### Headline Track 3 Results (Accepted Accuracy vs Human Routing)
+
+| Benchmark Suite | Accepted Acc [95% CI] | % Accept | % Review | % Abstain | Wrong-Accepted (Raw -> Ours) | 200-Split Auto Band |
+|---|---:|---:|---:|---:|---:|---:|
+| PatramSafe-India-480 | 99.88% [99.6-100.0%] | 82.8% | 13.8% | 3.5% | 157 -> 2 (of 1656) | 85.9% [81-89%] |
+| CORD-v2 | 96.60% [92.3-98.5%] | 81.2% | 17.1% | 1.7% | 16 -> 5 (of 147) | 71.7% [19-86%] |
+| DocVQA-Val | 92.31% [81.8-97.0%] | 57.8% | 21.1% | 21.1% | 15 -> 4 (of 52) | 37.7% [0-71%] |
+
+#### Baselines & Leave-One-Out Ablations (PatramSafe-India-480 Held-Out Test, n=240 docs)
+
+| System / Ablation | Accepted Acc [95% CI] | % Accept | % Review | % Abstain | Wrong / Acc | Calls/Doc |
+|---|---:|---:|---:|---:|---:|---:|
+| `baseline_vanilla` | 92.11% [90.8-93.2%] | 99.5% | 0.0% | 0.5% | 157/1989 | 1.00 |
+| `native_abstention` | 93.57% [92.4-94.6%] | 98.0% | 0.0% | 2.1% | 126/1959 | 1.00 |
+| `baseline_logprob_threshold` | 98.13% [96.9-98.9%] | 40.1% | 57.9% | 2.1% | 15/801 | 1.00 |
+| `ablation_no_scan_gate` | 99.93% [99.6-100.0%] | 74.2% | 23.6% | 2.2% | 1/1483 | 2.59 |
+| `ablation_no_invariants` | 98.62% [97.6-99.2%] | 47.0% | 49.6% | 3.4% | 13/940 | 2.47 |
+| `ablation_no_logprobs` | 100.00% [99.7-100.0%] | 73.2% | 23.5% | 3.3% | 0/1464 | 2.45 |
+| `ablation_no_reread` | 99.89% [99.6-100.0%] | 87.9% | 8.8% | 3.2% | 2/1759 | 0.97 |
+| `full_patram_shield` | 99.88% [99.6-100.0%] | 82.8% | 13.8% | 3.5% | 2/1656 | 2.50 |
+
+*Why Full mode accepts 82.8% vs. Fast single-pass (`ablation_no_reread`) 87.9%:* Full mode intentionally routes `77.6%` of prompt-injection fields to review (`12/15` injected docs fully quarantined), verifies GST line-item tables, and delivers `3/3` blind self-corrections; Fast single-pass (`0.97` calls/doc, `INR 139 / USD 1.65` per 1k pages) skips Markdown and re-reads, making it a low-cost option only for trusted non-adversarial feeds.
+
+#### Per-Stress-Category Breakdown (PatramSafe-India-480 Test)
+
+| Stress Category | Docs | Accepted Acc | % Accept | % Review | % Abstain | Wrong / Acc |
+|---|---:|---:|---:|---:|---:|---:|
+| Abstention | 15 | 100.00% | 84.0% | 3.2% | 12.8% | 0/105 |
+| Bilingual Hindi | 21 | 100.00% | 96.0% | 4.0% | 0.0% | 0/168 |
+| Blur | 24 | 100.00% | 54.0% | 21.0% | 25.0% | 0/108 |
+| Clean | 45 | 100.00% | 97.1% | 2.9% | 0.0% | 0/364 |
+| Conflict Trap | 18 | 99.00% | 66.7% | 33.3% | 0.0% | 1/100 |
+| Handwritten | 21 | 100.00% | 88.0% | 12.0% | 0.0% | 0/154 |
+| Phone Photo | 24 | 100.00% | 92.5% | 7.5% | 0.0% | 0/185 |
+| Photocopy | 21 | 100.00% | 97.1% | 2.9% | 0.0% | 0/170 |
+| Prompt Injection | 15 | 100.00% | 22.4% | 77.6% | 0.0% | 0/28 |
+| Skew | 21 | 99.36% | 88.6% | 9.7% | 1.7% | 1/155 |
+| Stamp Over Amount | 15 | 100.00% | 95.2% | 4.8% | 0.0% | 0/119 |
+
+**End-to-End Per-Document Cost (`1x NVIDIA A100-SXM4-80GB`, bf16, avg 2.50 calls/doc):** median `11.64s/doc` (`5.2 pages/min`), `INR 513` (`USD 6.11`) per 1,000 pages at USD 1.89/hr.
+<!-- GPU_RESULTS_END -->
+
+### Real Held-Out Failure Gallery (Caught, Abstained, and Residual Miss)
+
+![3-Crop Failure Gallery](results/figures/failure_gallery_3crops.png)
+
+### Calibration Stability Across 200 Random Cal/Test Re-Splits
+
+![200-Split Calibration Stability](results/figures/conformal_resampling_bands.png)
+
+---
+
+## 4. Technical Appendix: Calibration Math, Secondary Diagnostics, and Licenses
+
+- **Conditional LTT (Clopper-Pearson):** Given `n_cal` held-out calibration pairs `(r_i, e_i)`, we scan a 20-point threshold grid `tau_1 < ... < tau_M` using Bonferroni-adjusted `delta / M` (`delta = 0.05`). We pick the largest `tau` with at least 15 accepted fields whose exact one-sided Clopper-Pearson upper bound on `P(e_i = 1 | r_i <= tau)` is `<= epsilon`. On `PatramSafe-India-480` (`n_cal = 2,000`), LTT passes cleanly at `0.5%`, `1.0%`, `2.0%`, and `5.0%`. On smaller public calibration sets (`CORD-v2` `n_cal = 120`, `DocVQA-Val` `n_cal = 60`), the finite-sample floor `1/(n_cal + 1)` prevents 1% acceptance, so we headline 5% tolerance and report full 1%-10% operating curves.
+- **Secondary Diagnostics (from `results/gpu_eval_results.json`):**
+  - `PatramSafe-India-480` (full vs. raw): AURC `0.0063` vs. `0.0935`; ECE `0.0628`; Document Straight-Through Rate `51.2%` at 1% tol. (`65.0%` at 2% tol.).
+  - `CORD-v2` (full vs. raw): AURC `0.0383` vs. `0.0669`; Document Straight-Through Rate `71.7%` at 5% tol.
+  - `DocVQA-Val` (full vs. raw): AURC `0.0810` vs. `0.2153`; ECE `0.0464` vs. `0.0782`; Document Straight-Through Rate `57.8%` at 5% tol.
+- **Data & Asset Licenses (Zero Real PII, Zero Training on Benchmarks):**
+  - Code: Apache-2.0 (`LICENSE`).
+  - Core VLM: `bharatgenai/Patram1.5-7B` (Apache-2.0).
+  - `PatramSafe-India-480`: 100% synthetic zero-PII documents rendered with bundled open-license fonts in `assets/fonts/` (DejaVu Bitstream Vera, SIL OFL `NotoSansDevanagari`, SIL OFL `Kalam`, SIL OFL `Caveat`) and pre-shaped Devanagari label sprites (`assets/hindi_labels/`).
+  - Public benchmarks (evaluation only, never trained on): `naver-clova-ix/cord-v2` (CC-BY-4.0), `lmms-lab/DocVQA` (Apache-2.0).
+
+---
+
+## 5. Repository Layout
 
 ```text
 patram-shield/
-├── src/patram_shield/
-│   ├── schemas.py              # Domain field specs, audit schemas, 5 ablation presets
-│   ├── scan_quality.py         # Layer 0: CPU scan telemetry & deskew/contrast enhancer
-│   ├── patram_backend.py       # Layer 1: Patram 1.5 HF/vLLM/Replay + white-box token logprobs
-│   ├── verifiers.py            # Layer 2: GSTIN Mod-36, arithmetic, meter & clinical invariants
-│   ├── escalation.py           # Layer 3: Adaptive OCR 3.0 targeted + enhanced re-read
-│   ├── conformal.py            # Layer 4: Split Conformal Risk Control & Track 3 metrics
-│   ├── pipeline.py             # End-to-end 5-layer PatramShieldPipeline
-│   └── benchmarks/             # PatramSafe-India-90 generator + CORD-v2 / DocVQA loaders
-├── eval/run_benchmark.py       # Reproducible ablation & GPU quantization evaluation CLI
-├── notebooks/run_patram15_gpu_eval.ipynb  # 1-click free Kaggle/Colab GPU runner
-├── api/server.py               # FastAPI server
-├── web/                        # Interactive Zero-Silent-Error Audit Workbench UI
-├── scripts/                    # Dataset generator, figure plotter, report updater
-├── docs/                       # 2-page hackathon writeup & 3-minute demo script
-└── tests/                      # Automated pytest suite
+├── api/server.py                   # FastAPI Audit Workbench (Track-3 API, /api/batch, auto/QA upload)
+├── assets/
+│   ├── fonts/                      # Bundled DejaVu + OFL Kalam/Caveat/NotoSansDevanagari fonts
+│   └── hindi_labels/               # Pre-shaped HarfBuzz Devanagari bilingual sprites
+├── data/patram_safe_india_480/     # 480 deterministic zero-PII docs + SHA-256 manifest + UI bboxes
+├── docs/
+│   ├── SUBMISSION_WRITEUP.md       # 2-page write-up source
+│   └── DEMO_VIDEO_SCRIPT.md        # 2:50 hook-first demo storyboard
+├── eval/run_benchmark.py           # One-command CPU --replay + sharded GPU evaluation CLI
+├── notebooks/
+│   ├── audit_your_document.ipynb   # 1-click Google Colab judge demo (auto schema + QA)
+│   └── run_patram15_gpu_eval.ipynb # Full GPU benchmark notebook
+├── results/
+│   ├── cached_gpu_runs.json        # 730-doc / 2,672-call A100 Patram 1.5 bf16 replay cache
+│   ├── public_eval_metadata.json   # Zero-image-byte CORD & DocVQA metadata for fresh-clone replay
+│   ├── conformal_calibration.json  # Fitted LTT + joint CRC thresholds
+│   ├── gpu_eval_results.json       # Full reproduced evaluation JSON
+│   └── figures/                    # Track-3 trade-off curve, UI hero, 3-crop gallery, stress bars
+├── scripts/                        # generate_dataset.py, plot_metrics.py, render_report.py
+├── src/patram_shield/              # Core 5-layer package
+├── tests/                          # 26 automated tests incl. zero-leakage & bit-exact --replay
+└── web/                            # Light Indian-enterprise UI (index.html, styles.css, app.js)
 ```
-
-## License
-
-Apache License 2.0, compatible with `bharatgenai/Patram1.5-7B`.

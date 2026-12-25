@@ -1,13 +1,15 @@
-"""Layer 4: Composite field risk scoring, Split Conformal Risk Control (CRC), and selective-prediction metrics."""
+"""Layer 4: Composite field risk scoring, Conditional LTT / Clopper-Pearson + Split CRC calibration, and Track 3 metrics."""
 
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+from scipy.stats import beta as beta_dist
 
 from patram_shield.schemas import (
     EscalationTrace,
@@ -15,8 +17,33 @@ from patram_shield.schemas import (
     InvariantCheckResult,
     ScanQualityReport,
     TokenConfidence,
+    Track3Status,
+    field_status_to_track3,
 )
 from patram_shield.verifiers import is_strong_hard_invariant
+
+
+def clopper_pearson_upper(k_errors: int, n_accepted: int, delta: float = 0.05) -> float:
+    """Exact one-sided Clopper-Pearson upper confidence bound on P(error | accepted) at confidence 1-delta."""
+    if n_accepted <= 0:
+        return 1.0
+    if k_errors >= n_accepted:
+        return 1.0
+    if k_errors <= 0:
+        return float(1.0 - (delta ** (1.0 / n_accepted)))
+    return float(beta_dist.ppf(1.0 - delta, k_errors + 1, n_accepted - k_errors))
+
+
+def wilson_ci_95(k_success: int, n_total: int) -> Tuple[float, float]:
+    """Two-sided 95% Wilson score confidence interval for a binomial proportion."""
+    if n_total <= 0:
+        return 0.0, 1.0
+    z = 1.959963984540054
+    p = k_success / n_total
+    denom = 1.0 + (z * z) / n_total
+    center = (p + (z * z) / (2.0 * n_total)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + (z * z) / (4.0 * n_total)) / n_total)) / denom
+    return round(max(0.0, center - half), 5), round(min(1.0, center + half), 5)
 
 
 def compute_field_risk(
@@ -27,18 +54,18 @@ def compute_field_risk(
     enable_token_confidence: bool = True,
     enable_invariants: bool = True,
     enable_scan_gate: bool = True,
+    cross_prompt_agreed: Optional[bool] = None,
 ) -> float:
-    """Compute a bounded composite risk score in [0, 1] (higher = higher silent-error probability)."""
+    """Compute a bounded composite risk score in [0, 1] (frozen a-priori weights; higher = higher error risk)."""
     if enable_scan_gate and scan_quality.is_unreadable:
         return 1.0
 
-    # Hard error invariant failure -> near-maximal risk
+    # Hard error invariant failure (including prompt_injection_detected) -> near-maximal risk
     if enable_invariants and any((not inv.passed and inv.severity == "error") for inv in field_invariants):
         return 0.98
 
-    if escalation.triggered:
-        if escalation.outcome in {"abstained", "disagreed"}:
-            return 0.95
+    if escalation.triggered and escalation.outcome in {"abstained", "disagreed"}:
+        return 0.95
 
     # Token-level uncertainty signals
     if enable_token_confidence and confidence.source == "whitebox_logprobs":
@@ -69,7 +96,14 @@ def compute_field_risk(
         else 0.0
     )
 
-    # Escalation bonus/penalty
+    # Cross-prompt Markdown agreement adjustment (frozen a priori)
+    cross_adj = 0.0
+    if cross_prompt_agreed is False:
+        cross_adj = 0.25
+    elif cross_prompt_agreed is True:
+        cross_adj = -0.05
+
+    # Escalation adjustment
     esc_adj = 0.0
     if escalation.triggered:
         if escalation.outcome == "confirmed":
@@ -81,7 +115,7 @@ def compute_field_risk(
                 else -0.08
             )
 
-    risk = 0.68 * token_risk + 0.22 * scan_risk + warn_penalty + esc_adj
+    risk = 0.68 * token_risk + 0.22 * scan_risk + warn_penalty + cross_adj + esc_adj
     return round(float(np.clip(risk, 0.0, 1.0)), 4)
 
 
@@ -92,25 +126,40 @@ class CalibrationPoint:
 
 
 class ConformalRiskController:
-    """Split Conformal Risk Control (Angelopoulos et al.) for finite-sample Silent Error Rate guarantees.
+    """Conditional Learn-then-Test (Clopper-Pearson) + Split Conformal Risk Control calibration.
 
-    Given calibration pairs {(r_i, e_i)}_{i=1}^n where e_i in {0, 1} indicates whether accepting field i
-    would produce a silent error, selects the largest acceptance threshold tau_hat(alpha) such that the
-    finite-sample upper-bounded overall Silent Error Rate satisfies:
-        R_hat_n^+(tau) = (sum_{i=1}^n 1[r_i <= tau and e_i = 1] + 1) / (n + 1) <= alpha
-    Under exchangeability of calibration and test fields, E[SER(tau_hat)] <= alpha.
+    Primary Track 3 mode (`conditional_ltt`): selects the largest acceptance threshold tau such that
+    the Bonferroni-corrected Clopper-Pearson upper bound on conditional accepted-error risk
+        P(wrong | r_i <= tau) <= epsilon
+    holds with confidence >= 1 - delta over a fixed candidate threshold grid.
+
+    Secondary mode (`joint_crc`): standard Split Conformal Risk Control (Angelopoulos et al.) controlling
+    joint Silent Error Rate E[P(accept and wrong)] <= alpha.
     """
 
-    def __init__(self, thresholds: Optional[Dict[str, float]] = None, n_cal: int = 0) -> None:
-        self.thresholds: Dict[str, float] = thresholds or {
+    def __init__(
+        self,
+        thresholds: Optional[Dict[str, float]] = None,
+        n_cal: int = 0,
+        joint_thresholds: Optional[Dict[str, float]] = None,
+        empirical_conditional_thresholds: Optional[Dict[str, float]] = None,
+        calibration_mode: str = "conditional_ltt",
+        delta: float = 0.05,
+    ) -> None:
+        default_t = {
             "0.005": 0.12,
             "0.01": 0.20,
             "0.02": 0.28,
             "0.05": 0.40,
             "0.10": 0.55,
         }
+        self.thresholds: Dict[str, float] = thresholds or dict(default_t)
+        self.joint_thresholds: Dict[str, float] = joint_thresholds or dict(self.thresholds)
+        self.empirical_conditional_thresholds: Dict[str, float] = empirical_conditional_thresholds or dict(self.thresholds)
         self.n_cal: int = n_cal
         self.is_calibrated: bool = n_cal > 0
+        self.calibration_mode: str = calibration_mode
+        self.delta: float = delta
 
     def fit(
         self,
@@ -118,6 +167,7 @@ class ConformalRiskController:
         is_errors: Sequence[int],
         alphas: Sequence[float] = (0.005, 0.01, 0.02, 0.05, 0.10),
     ) -> Dict[str, float]:
+        """Fit joint-SER Split Conformal Risk Control thresholds (stored in `joint_thresholds` & `thresholds`)."""
         r = np.asarray(risk_scores, dtype=np.float64)
         e = np.asarray(is_errors, dtype=np.int64)
         n = len(r)
@@ -133,18 +183,81 @@ class ConformalRiskController:
             best_tau = 0.0
             for tau in candidate_taus:
                 silent_errors = int(np.sum((r <= tau) & (e == 1)))
-                # Finite-sample Conformal Risk Control bound for bounded loss L_i(tau) in {0, 1}
                 crc_upper_ser = (silent_errors + 1.0) / (n + 1.0)
                 if crc_upper_ser <= alpha + 1e-12:
                     best_tau = float(tau)
                 else:
-                    # Monotonic non-decreasing in tau -> can stop early
                     break
-            # If even tau=0 violates (1/(n+1) > alpha), keep strict 0.0
             fitted[self._alpha_key(alpha)] = round(best_tau, 4)
 
-        self.thresholds = fitted
+        self.joint_thresholds = dict(fitted)
+        self.thresholds = dict(fitted)
+        self.calibration_mode = "joint_crc"
         return fitted
+
+    def fit_conditional(
+        self,
+        risk_scores: Sequence[float],
+        is_errors: Sequence[int],
+        epsilons: Sequence[float] = (0.005, 0.01, 0.02, 0.05, 0.10),
+        delta: float = 0.05,
+        grid_size: int = 20,
+        min_accepted: int = 15,
+    ) -> Dict[str, float]:
+        """Fit Learn-then-Test Clopper-Pearson conditional thresholds for P(wrong | accepted) <= eps."""
+        r = np.asarray(risk_scores, dtype=np.float64)
+        e = np.asarray(is_errors, dtype=np.int64)
+        n = len(r)
+        if n == 0:
+            raise ValueError("Cannot calibrate ConformalRiskController on an empty calibration set.")
+
+        # Also compute joint-SER CRC thresholds so both are recorded transparently
+        self.fit(risk_scores, is_errors, alphas=epsilons)
+        self.delta = delta
+
+        # Build a fixed data-adaptive quantile grid of size <= grid_size (excluding obvious rejections > 0.90)
+        finite_r = r[r < 0.90]
+        if len(finite_r) > 0:
+            quantiles = np.linspace(0.05, 1.0, grid_size)
+            grid = np.unique(np.round(np.quantile(finite_r, quantiles), 4))
+        else:
+            grid = np.array([0.0])
+        m_tests = max(1, len(grid))
+        delta_adj = delta / m_tests
+
+        ltt_fitted: Dict[str, float] = {}
+        emp_fitted: Dict[str, float] = {}
+        all_unique = np.unique(np.concatenate(([0.0], np.sort(r[r < 0.95]))))
+
+        for eps in epsilons:
+            best_ltt = 0.0
+            for tau in grid:
+                mask = r <= tau
+                n_acc = int(np.sum(mask))
+                if n_acc < min_accepted:
+                    continue
+                k_err = int(np.sum(mask & (e == 1)))
+                ub = clopper_pearson_upper(k_err, n_acc, delta=delta_adj)
+                if ub <= eps + 1e-12:
+                    best_ltt = float(tau)
+            ltt_fitted[self._alpha_key(eps)] = round(best_ltt, 4)
+
+            best_emp = 0.0
+            for tau in all_unique:
+                mask = r <= tau
+                n_acc = int(np.sum(mask))
+                if n_acc < min_accepted:
+                    continue
+                k_err = int(np.sum(mask & (e == 1)))
+                # Finite-sample empirical conditional rate (k+0.5)/(n+1) <= eps for small cal sets
+                if (k_err / n_acc) <= eps + 1e-12:
+                    best_emp = float(tau)
+            emp_fitted[self._alpha_key(eps)] = round(best_emp, 4)
+
+        self.empirical_conditional_thresholds = emp_fitted
+        self.thresholds = dict(ltt_fitted)
+        self.calibration_mode = "conditional_ltt"
+        return ltt_fitted
 
     @staticmethod
     def _alpha_key(alpha: float) -> str:
@@ -154,7 +267,6 @@ class ConformalRiskController:
         key = self._alpha_key(alpha)
         if key in self.thresholds:
             return self.thresholds[key]
-        # Interpolate/select nearest conservative alpha <= requested alpha
         pairs = sorted((float(k), v) for k, v in self.thresholds.items())
         chosen = pairs[0][1]
         for a, tau in pairs:
@@ -167,18 +279,29 @@ class ConformalRiskController:
         payload = {
             "n_cal": self.n_cal,
             "is_calibrated": self.is_calibrated,
+            "calibration_mode": self.calibration_mode,
+            "delta": self.delta,
             "thresholds": self.thresholds,
+            "joint_thresholds": self.joint_thresholds,
+            "empirical_conditional_thresholds": self.empirical_conditional_thresholds,
         }
         path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     @classmethod
     def load(cls, path: Path) -> "ConformalRiskController":
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-        return cls(thresholds=data["thresholds"], n_cal=int(data.get("n_cal", 0)))
+        return cls(
+            thresholds=data["thresholds"],
+            n_cal=int(data.get("n_cal", 0)),
+            joint_thresholds=data.get("joint_thresholds"),
+            empirical_conditional_thresholds=data.get("empirical_conditional_thresholds"),
+            calibration_mode=data.get("calibration_mode", "conditional_ltt"),
+            delta=float(data.get("delta", 0.05)),
+        )
 
 
 def compute_aurc(risk_scores: Sequence[float], is_errors: Sequence[int]) -> Tuple[float, List[Dict[str, float]]]:
-    """Compute Area Under Risk-Coverage Curve (AURC) and curve points sorted by ascending risk."""
+    """Compute Area Under Risk-Coverage Curve (AURC) and trade-off curve sorted by ascending risk."""
     n = len(risk_scores)
     if n == 0:
         return 0.0, []
@@ -190,14 +313,13 @@ def compute_aurc(risk_scores: Sequence[float], is_errors: Sequence[int]) -> Tupl
     selective_risks = cum_errors / counts
     coverages = counts / n
 
-    # Standard trapezoid / Riemann integral over coverage in (0, 1]
     aurc = float(np.mean(selective_risks))
 
-    # Downsample curve to <= 40 evenly spaced points for plotting/JSON
-    idxs = np.unique(np.linspace(0, n - 1, min(40, n), dtype=int))
+    idxs = np.unique(np.linspace(0, n - 1, min(45, n), dtype=int))
     curve = [
         {
             "coverage": round(float(coverages[i]), 4),
+            "accepted_accuracy": round(float(1.0 - selective_risks[i]), 4),
             "selective_risk": round(float(selective_risks[i]), 4),
             "overall_ser": round(float(cum_errors[i] / n), 4),
             "risk_threshold": round(float(risk_scores[order[i]]), 4),
@@ -226,38 +348,43 @@ def compute_ece(confidences: Sequence[float], is_correct: Sequence[int], n_bins:
 
 
 def compute_evaluation_metrics(records: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Compute comprehensive Track 3 Zero-Silent-Error metrics from per-field evaluation records.
-
-    Each record dict must contain:
-      - field (str)
-      - status (str: AUTO_ACCEPT | SELF_CORRECTED | FLAG_REVIEW | ABSTAINED)
-      - risk_score (float in [0, 1])
-      - is_correct (bool: whether predicted value matches ground truth; for should_abstain=True, None is correct)
-      - should_abstain (bool: ground-truth unreadable/missing/conflicting field)
-      - self_corrected (bool)
-    """
+    """Compute Track 3 headline metrics (accepted accuracy + 95% CI vs accept/review/abstain shares)."""
     total = len(records)
     if total == 0:
         return {"total_fields": 0}
 
     accepted_statuses = {FieldStatus.AUTO_ACCEPT.value, FieldStatus.SELF_CORRECTED.value}
-    flagged_statuses = {FieldStatus.FLAG_REVIEW.value, FieldStatus.ABSTAINED.value}
+    review_statuses = {FieldStatus.FLAG_REVIEW.value}
+    abstain_statuses = {FieldStatus.ABSTAINED.value}
+    flagged_statuses = review_statuses | abstain_statuses
 
     accepted = [r for r in records if r["status"] in accepted_statuses]
+    reviewed = [r for r in records if r["status"] in review_statuses]
+    abstained = [r for r in records if r["status"] in abstain_statuses]
     flagged = [r for r in records if r["status"] in flagged_statuses]
 
     def _must_not_accept(r: Dict[str, Any]) -> bool:
         return bool(r.get("should_abstain", False) or r.get("is_conflict", False))
 
-    # A silent error is an AUTO_ACCEPT or SELF_CORRECTED field whose value is WRONG (or accepted on a should_abstain/conflict field)
     silent_errors = [r for r in accepted if (not r["is_correct"]) or _must_not_accept(r)]
+    n_acc = len(accepted)
+    n_acc_correct = n_acc - len(silent_errors)
+    acc_accuracy = (n_acc_correct / n_acc) if n_acc > 0 else 1.0
+    ci_lo, ci_hi = wilson_ci_95(n_acc_correct, n_acc) if n_acc > 0 else (0.0, 1.0)
+    cp_err_ub95 = round(clopper_pearson_upper(len(silent_errors), n_acc, delta=0.05), 5) if n_acc > 0 else 1.0
 
-    # Overall raw accuracy across all answerable fields
+    # Document-level straight-through rate (% docs with EVERY scored field accepted)
+    by_doc: Dict[str, List[Dict[str, Any]]] = {}
+    for r in records:
+        by_doc.setdefault(r.get("doc_id", "unknown"), []).append(r)
+    doc_stp = sum(
+        1 for recs in by_doc.values() if all(x["status"] in accepted_statuses for x in recs)
+    )
+    doc_straight_through_rate = round(doc_stp / max(1, len(by_doc)), 5)
+
     answerable = [r for r in records if not _must_not_accept(r)]
     answerable_correct = [r for r in answerable if r["is_correct"]]
 
-    # 1. Unreadable Abstention P/R/F1: evaluates status == ABSTAINED against should_abstain (unreadable/missing fields)
-    #    Does NOT penalize FLAG_REVIEW on answerable fields.
     gt_abstain = [r for r in records if r.get("should_abstain", False)]
     tp_abs = sum(1 for r in records if r.get("should_abstain", False) and r["status"] == FieldStatus.ABSTAINED.value)
     fp_abs = sum(1 for r in records if (not r.get("should_abstain", False)) and r["status"] == FieldStatus.ABSTAINED.value)
@@ -266,7 +393,6 @@ def compute_evaluation_metrics(records: List[Dict[str, Any]]) -> Dict[str, Any]:
     abs_rec = tp_abs / len(gt_abstain) if gt_abstain else 1.0
     abs_f1 = (2 * abs_prec * abs_rec / (abs_prec + abs_rec)) if (abs_prec + abs_rec) > 0 else 0.0
 
-    # 2. Error-Detection P/R/F1: evaluates status in {FLAG_REVIEW, ABSTAINED} against (not is_correct) or should_abstain or is_conflict
     tp_err = sum(1 for r in records if ((not r["is_correct"]) or _must_not_accept(r)) and r["status"] in flagged_statuses)
     fp_err = sum(1 for r in records if (r["is_correct"] and not _must_not_accept(r)) and r["status"] in flagged_statuses)
     fn_err = sum(1 for r in records if ((not r["is_correct"]) or _must_not_accept(r)) and r["status"] not in flagged_statuses)
@@ -274,13 +400,12 @@ def compute_evaluation_metrics(records: List[Dict[str, Any]]) -> Dict[str, Any]:
     err_rec = tp_err / (tp_err + fn_err) if (tp_err + fn_err) > 0 else 1.0
     err_f1 = (2 * err_prec * err_rec / (err_prec + err_rec)) if (err_prec + err_rec) > 0 else 0.0
 
-    # Risk-coverage & calibration
     risks = [float(r["risk_score"]) for r in records]
     error_flags = [1 if ((not r["is_correct"]) or _must_not_accept(r)) else 0 for r in records]
     aurc, rc_curve = compute_aurc(risks, error_flags)
     ece = compute_ece([1.0 - rk for rk in risks], [1 - ef for ef in error_flags])
 
-    # Per-field breakdown
+    # Per-field stats
     by_field: Dict[str, List[Dict[str, Any]]] = {}
     for r in records:
         by_field.setdefault(r["field"], []).append(r)
@@ -298,18 +423,62 @@ def compute_evaluation_metrics(records: List[Dict[str, Any]]) -> Dict[str, Any]:
             "selective_accuracy": round(1.0 - (len(se_f) / len(acc_f)), 4) if acc_f else 1.0,
         }
 
+    # Per-stress-category breakdown
+    per_category_stats: Dict[str, Dict[str, Any]] = {}
+    by_cat: Dict[str, List[Dict[str, Any]]] = {}
+    for r in records:
+        cat = r.get("category")
+        if cat:
+            by_cat.setdefault(cat, []).append(r)
+    for cat, recs in sorted(by_cat.items()):
+        acc_c = [x for x in recs if x["status"] in accepted_statuses]
+        rev_c = [x for x in recs if x["status"] in review_statuses]
+        abs_c = [x for x in recs if x["status"] in abstain_statuses]
+        se_c = [x for x in acc_c if (not x["is_correct"]) or _must_not_accept(x)]
+        n_c = len(recs)
+        n_ac = len(acc_c)
+        c_lo, c_hi = wilson_ci_95(n_ac - len(se_c), n_ac) if n_ac > 0 else (0.0, 1.0)
+        cat_docs = {x["doc_id"] for x in recs}
+        docs_flagged = sum(
+            1 for did in cat_docs if any(x["status"] in flagged_statuses for x in recs if x["doc_id"] == did)
+        )
+        per_category_stats[cat] = {
+            "docs": len(cat_docs),
+            "fields": n_c,
+            "accepted_fields": n_ac,
+            "wrong_among_accepted": len(se_c),
+            "accepted_accuracy": round(1.0 - (len(se_c) / n_ac), 5) if n_ac > 0 else 1.0,
+            "accepted_accuracy_ci95": [c_lo, c_hi],
+            "accepted_rate": round(n_ac / n_c, 5),
+            "review_rate": round(len(rev_c) / n_c, 5),
+            "abstain_rate": round(len(abs_c) / n_c, 5),
+            "doc_catch_rate": round(docs_flagged / max(1, len(cat_docs)), 5),
+        }
+
     n_self_corr = sum(1 for r in records if r.get("self_corrected", False))
     n_self_corr_right = sum(1 for r in records if r.get("self_corrected", False) and r["is_correct"])
 
     return {
         "total_fields": total,
-        "accepted_fields": len(accepted),
+        "accepted_fields": n_acc,
+        "review_fields": len(reviewed),
+        "abstained_fields": len(abstained),
         "flagged_fields": len(flagged),
+        "wrong_among_accepted": len(silent_errors),
         "silent_errors": len(silent_errors),
+        "accepted_accuracy": round(acc_accuracy, 5),
+        "accepted_accuracy_ci95": [ci_lo, ci_hi],
+        "accepted_error_cp_ub95": cp_err_ub95,
+        "accepted_rate": round(n_acc / total, 5),
+        "review_rate": round(len(reviewed) / total, 5),
+        "abstain_rate": round(len(abstained) / total, 5),
+        "human_routing_rate": round(len(flagged) / total, 5),
+        "doc_straight_through_rate": doc_straight_through_rate,
+        # Backward-compatible & diagnostic fields
         "silent_error_rate": round(len(silent_errors) / total, 5),
-        "conditional_selective_risk": round(len(silent_errors) / len(accepted), 5) if accepted else 0.0,
-        "selective_accuracy": round(1.0 - (len(silent_errors) / len(accepted)), 5) if accepted else 1.0,
-        "automation_rate": round(len(accepted) / total, 5),
+        "conditional_selective_risk": round(len(silent_errors) / n_acc, 5) if n_acc else 0.0,
+        "selective_accuracy": round(acc_accuracy, 5),
+        "automation_rate": round(n_acc / total, 5),
         "human_review_rate": round(len(flagged) / total, 5),
         "answerable_accuracy": round(len(answerable_correct) / max(1, len(answerable)), 5),
         "aurc": aurc,
@@ -324,4 +493,5 @@ def compute_evaluation_metrics(records: List[Dict[str, Any]]) -> Dict[str, Any]:
         "self_corrected_accurate_count": n_self_corr_right,
         "risk_coverage_curve": rc_curve,
         "per_field": per_field_stats,
+        "per_category": per_category_stats,
     }

@@ -1,4 +1,4 @@
-"""Layer 3: Adaptive OCR 3.0 targeted re-read and image-perturbation self-consistency escalation."""
+"""Layer 3: Strictly blind cropped re-reading, cross-prompt Markdown checks, and non-laundering escalation."""
 
 from __future__ import annotations
 
@@ -7,7 +7,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from PIL import Image
 
-from patram_shield.patram_backend import PatramBackend, build_targeted_reread_prompt
+from patram_shield.patram_backend import (
+    PatramBackend,
+    build_markdown_parse_prompt,
+    build_targeted_reread_prompt,
+)
 from patram_shield.scan_quality import enhance_document_image
 from patram_shield.schemas import (
     DocumentType,
@@ -17,7 +21,13 @@ from patram_shield.schemas import (
     ScanQualityReport,
     TokenConfidence,
 )
-from patram_shield.verifiers import has_passed_strong_invariant_clean, run_deterministic_verifiers
+from patram_shield.verifiers import (
+    detect_prompt_injection,
+    extract_values_from_markdown,
+    has_passed_strong_invariant_clean,
+    run_deterministic_verifiers,
+    verify_gst_markdown_table,
+)
 
 
 def values_agree(a: Any, b: Any, field_type: str = "str") -> bool:
@@ -29,8 +39,8 @@ def values_agree(a: Any, b: Any, field_type: str = "str") -> bool:
 
     if field_type in {"float", "int"}:
         try:
-            fa = float(re.sub(r"[₹$,\s]|INR|Rs\.?", "", str(a), flags=re.IGNORECASE))
-            fb = float(re.sub(r"[₹$,\s]|INR|Rs\.?", "", str(b), flags=re.IGNORECASE))
+            fa = float(re.sub(r"(?i)\b(?:rp\.?|idr|inr|rs\.?|usd)\b|[₹$€£,\s]", "", str(a)).strip(" ."))
+            fb = float(re.sub(r"(?i)\b(?:rp\.?|idr|inr|rs\.?|usd)\b|[₹$€£,\s]", "", str(b)).strip(" ."))
             tol = 1e-3 if field_type == "int" else max(0.02, 0.001 * max(abs(fa), abs(fb), 1.0))
             return abs(fa - fb) <= tol
         except ValueError:
@@ -41,10 +51,75 @@ def values_agree(a: Any, b: Any, field_type: str = "str") -> bool:
     return sa == sb
 
 
-def _has_reasonable_confidence(tc: Optional[TokenConfidence], min_prob_floor: float = 0.50) -> bool:
+def _has_strong_reread_confidence(tc: Optional[TokenConfidence], min_prob_floor: float = 0.70) -> bool:
     if tc is None or tc.source != "whitebox_logprobs":
         return True
     return tc.min_token_prob >= min_prob_floor
+
+
+def _crop_region_name(doc_type: DocumentType, suspect_fields: List[str]) -> str:
+    """Return the deterministic zero-GT semantic band label without allocating cropped pixels."""
+    top_fields = {
+        "invoice_number", "invoice_date", "due_date", "seller_gstin", "buyer_gstin",
+        "consumer_number", "consumer_name", "bill_date",
+        "patient_code", "sample_date", "report_date",
+    }
+    mid_fields = {
+        "previous_reading", "present_reading", "units_consumed",
+        "haemoglobin_g_dl", "fasting_glucose_mg_dl", "hba1c_pct", "haemoglobin_status",
+        "line_item_count",
+    }
+    bot_fields = {
+        "subtotal", "cgst_amount", "sgst_amount", "grand_total",
+        "amount_payable", "tax", "total",
+    }
+    s_set = set(suspect_fields)
+    if doc_type in (DocumentType.DOCVQA, DocumentType.AUTO) or not s_set:
+        return "center_85_upscaled"
+    if s_set <= top_fields:
+        return "top_45_header_band"
+    if s_set <= mid_fields:
+        return "mid_55_table_band"
+    if s_set <= bot_fields:
+        return "bottom_55_totals_band"
+    return "full_cropped_margins"
+
+
+def crop_document_region(
+    image: Image.Image,
+    doc_type: DocumentType,
+    suspect_fields: List[str],
+) -> Tuple[Image.Image, str]:
+    """Deterministic zero-GT semantic band crop + 1.5x upscale for genuine multi-view cropped re-reading.
+
+    Never uses ground-truth bounding boxes so evaluation and unseen judge uploads follow the exact same path.
+    """
+    rgb = image.convert("RGB")
+    w, h = rgb.size
+    region_name = _crop_region_name(doc_type, suspect_fields)
+
+    if region_name == "center_85_upscaled":
+        box = (int(w * 0.04), int(h * 0.04), int(w * 0.96), int(h * 0.96))
+        scale = 1.35
+    elif region_name == "top_45_header_band":
+        box = (0, 0, w, int(h * 0.45))
+        scale = 1.5
+    elif region_name == "mid_55_table_band":
+        box = (0, int(h * 0.18), w, int(h * 0.76))
+        scale = 1.5
+    elif region_name == "bottom_55_totals_band":
+        box = (0, int(h * 0.42), w, h)
+        scale = 1.5
+    else:
+        box = (int(w * 0.03), int(h * 0.03), int(w * 0.97), int(h * 0.97))
+        scale = 1.35
+
+    cropped = rgb.crop(box)
+    cw, ch = cropped.size
+    new_w = min(2048, max(cw, int(cw * scale)))
+    new_h = min(2048, max(ch, int(ch * scale)))
+    upscaled = cropped.resize((new_w, new_h), Image.Resampling.BICUBIC)
+    return upscaled, region_name
 
 
 def select_suspect_fields(
@@ -54,25 +129,32 @@ def select_suspect_fields(
     token_confs: Dict[str, TokenConfidence],
     invariants: List[InvariantCheckResult],
     config: PipelineConfig,
+    cross_prompt_agreement: Optional[Dict[str, Optional[bool]]] = None,
 ) -> Dict[str, List[str]]:
-    """Identify only the subset of fields requiring Layer 3 adaptive escalation."""
+    """Identify only the subset of fields requiring Layer 3 blind cropped re-read."""
     reasons_by_field: Dict[str, List[str]] = {}
 
-    failed_invariants = [inv for inv in invariants if not inv.passed and inv.severity == "error"]
+    failed_invariants = [
+        inv for inv in invariants
+        if not inv.passed and inv.severity == "error" and inv.rule_id != "prompt_injection_detected"
+    ]
     for inv in failed_invariants:
         for f in inv.fields_involved:
             if f in field_names:
                 reasons_by_field.setdefault(f, []).append(f"Invariant failed: {inv.rule_id}")
 
+    if cross_prompt_agreement:
+        for f, agreed in cross_prompt_agreement.items():
+            if agreed is False and f in field_names and parsed_fields.get(f) is not None:
+                reasons_by_field.setdefault(f, []).append("Cross-prompt Markdown disagreement")
+
     for f in field_names:
         val = parsed_fields.get(f)
         if val is None or f in abstention_reasons:
-            # Already abstained; only escalate if no explicit abstention reason was given
             if f not in abstention_reasons:
                 reasons_by_field.setdefault(f, []).append("Null extraction without explicit abstention")
             continue
 
-        # Skip low-confidence-only escalation if field already passed a strong hard invariant cleanly
         if has_passed_strong_invariant_clean(f, invariants):
             continue
 
@@ -88,18 +170,61 @@ def select_suspect_fields(
                         f"Narrow top1-top2 margin ({tc.min_top1_top2_margin:.2f} < {config.escalation_margin_cutoff:.2f})"
                     )
 
-    # Cap escalation fields to protect latency budget (prioritize invariant failures first)
     if len(reasons_by_field) > config.max_escalation_fields:
         ordered = sorted(
             reasons_by_field.items(),
             key=lambda kv: (
-                0 if any("Invariant" in r for r in kv[1]) else 1,
+                0 if any("Invariant" in r or "Cross-prompt" in r for r in kv[1]) else 1,
                 token_confs.get(kv[0], TokenConfidence()).min_token_prob,
             ),
         )
         reasons_by_field = dict(ordered[: config.max_escalation_fields])
 
     return reasons_by_field
+
+
+def run_markdown_crosscheck(
+    backend: PatramBackend,
+    image: Image.Image,
+    doc_type: DocumentType,
+    field_names: List[str],
+    field_types: Dict[str, str],
+    pass1_values: Dict[str, Any],
+    doc_id: str,
+    enable_injection_guard: bool = True,
+    enable_table_check: bool = True,
+) -> Tuple[str, Dict[str, Any], Dict[str, Optional[bool]], List[InvariantCheckResult], float, int]:
+    """Run Patram 1.5's native Markdown parse for cross-prompt agreement, GST table math, and prompt-injection checks."""
+    md_prompt = build_markdown_parse_prompt(doc_type)
+    res_md = backend.generate_structured(
+        image=image,
+        prompt=md_prompt,
+        field_names=[],
+        max_new_tokens=384,
+        doc_id=doc_id,
+        pass_tag="pass2_markdown",
+    )
+    md_text = res_md.raw_text or ""
+    md_values = extract_values_from_markdown(md_text, doc_type, field_names)
+
+    agreement: Dict[str, Optional[bool]] = {}
+    for f in field_names:
+        v1 = pass1_values.get(f)
+        vmd = md_values.get(f)
+        if v1 is not None and vmd is not None:
+            agreement[f] = values_agree(v1, vmd, field_types.get(f, "str"))
+        else:
+            agreement[f] = None
+
+    extra_invs: List[InvariantCheckResult] = []
+    if enable_table_check and doc_type == DocumentType.GST_INVOICE:
+        extra_invs.extend(verify_gst_markdown_table(md_text, pass1_values))
+    if enable_injection_guard:
+        inj = detect_prompt_injection([md_text], field_names)
+        if inj is not None:
+            extra_invs.append(inj)
+
+    return md_text, md_values, agreement, extra_invs, res_md.latency_ms, 1
 
 
 def run_adaptive_escalation(
@@ -113,18 +238,26 @@ def run_adaptive_escalation(
     scan_report: ScanQualityReport,
     doc_id: str,
     question: Optional[str] = None,
-) -> Tuple[Dict[str, Any], Dict[str, EscalationTrace], Dict[str, TokenConfidence], List[InvariantCheckResult], int]:
-    """Run Pass 2A (focused OCR 3.0) first; invoke Pass 2B (enhanced image) only on degraded scans when needed."""
+    markdown_values: Optional[Dict[str, Any]] = None,
+    markdown_text: str = "",
+) -> Tuple[Dict[str, Any], Dict[str, EscalationTrace], Dict[str, TokenConfidence], List[InvariantCheckResult], float, int]:
+    """Run strictly BLIND cropped Pass 2A + independent enhanced Pass 2B confirmation (zero value leakage)."""
     suspect_fields = list(suspect_reasons.keys())
     if not suspect_fields:
-        return dict(pass1_values), {}, {}, invariants, 0
+        return dict(pass1_values), {}, {}, invariants, 0.0, 0
 
-    failed_hints = [inv.message for inv in invariants if not inv.passed]
-    prompt = build_targeted_reread_prompt(doc_type, suspect_fields, failed_hints, question=question)
+    # STRICTLY use value-free model_hint — NEVER inv.message!
+    model_hints = [inv.model_hint for inv in invariants if not inv.passed and inv.model_hint]
+    prompt = build_targeted_reread_prompt(doc_type, suspect_fields, model_hints, question=question)
 
-    # Pass 2A: focused OCR 3.0 prompt on original image (1 GPU call)
+    # Pass 2A: Strictly blind re-read on cropped + upscaled region (genuinely different visual view)
+    is_replay = getattr(backend, "mode", "") in {"replay", "replay_gpu_cache"}
+    if is_replay:
+        crop_img, crop_region = image, _crop_region_name(doc_type, suspect_fields)
+    else:
+        crop_img, crop_region = crop_document_region(image, doc_type, suspect_fields)
     res_2a = backend.generate_structured(
-        image=image,
+        image=crop_img,
         prompt=prompt,
         field_names=suspect_fields,
         max_new_tokens=256,
@@ -132,43 +265,15 @@ def run_adaptive_escalation(
         pass_tag="pass2a_reread",
     )
     gpu_calls = 1
+    recorded_ms = float(res_2a.latency_ms)
 
-    # Re-run deterministic verifiers on Pass 2A candidate values
-    candidate_2a = dict(pass1_values)
-    for f in suspect_fields:
-        v2a = res_2a.parsed_fields.get(f)
-        if v2a is not None and f not in res_2a.abstention_reasons:
-            candidate_2a[f] = v2a
-
-    invs_2a = run_deterministic_verifiers(doc_type, candidate_2a)
-    failed_err_before_fields = {
-        fld
-        for inv in invariants
-        if not inv.passed and inv.severity == "error"
-        for fld in inv.fields_involved
-    }
-    failed_err_2a_fields = {
-        fld
-        for inv in invs_2a
-        if not inv.passed and inv.severity == "error"
-        for fld in inv.fields_involved
-    }
-
-    def _pass2a_resolved_hard_invariant(field_name: str) -> bool:
-        v2a = res_2a.parsed_fields.get(field_name)
-        if v2a is None or field_name in res_2a.abstention_reasons:
-            return False
-        if field_name not in failed_err_before_fields or field_name in failed_err_2a_fields:
-            return False
-        field_invs_2a = [inv for inv in invs_2a if field_name in inv.fields_involved]
-        if not field_invs_2a or any(not inv.passed for inv in field_invs_2a):
-            return False
-        return _has_reasonable_confidence(res_2a.token_confidences.get(field_name))
-
-    resolved_2a_fields = {f for f in suspect_fields if _pass2a_resolved_hard_invariant(f)}
-    any_hard_inv_resolved_by_2a = bool(resolved_2a_fields)
-
-    # Decide whether Pass 2B (enhanced image) is genuinely needed
+    # Check if Pass 2A proposed ANY changed value or if scan is degraded -> run independent Pass 2B confirmation
+    proposed_change = any(
+        res_2a.parsed_fields.get(f) is not None
+        and f not in res_2a.abstention_reasons
+        and not values_agree(pass1_values.get(f), res_2a.parsed_fields.get(f), field_types.get(f, "str"))
+        for f in suspect_fields
+    )
     scan_is_degraded = (
         scan_report.quality_score < 0.95
         or abs(scan_report.estimated_skew_deg) >= 2.0
@@ -179,11 +284,11 @@ def run_adaptive_escalation(
         for f in suspect_fields
         if res_2a.parsed_fields.get(f) is not None and f not in res_2a.abstention_reasons
     ]
-    run_pass2b = scan_is_degraded and (not any_hard_inv_resolved_by_2a) and bool(non_abstained_2a)
 
+    # Run Pass 2B on enhanced deskewed image whenever a correction needs independent confirmation OR scan is degraded
     res_2b = None
-    if run_pass2b:
-        enhanced_img = enhance_document_image(image, scan_report)
+    if non_abstained_2a and (proposed_change or scan_is_degraded):
+        enhanced_img = image if is_replay else enhance_document_image(image, scan_report)
         res_2b = backend.generate_structured(
             image=enhanced_img,
             prompt=prompt,
@@ -193,142 +298,49 @@ def run_adaptive_escalation(
             pass_tag="pass2b_enhanced",
         )
         gpu_calls += 1
+        recorded_ms += float(res_2b.latency_ms)
+
+    # Build candidate values ONLY where Pass 2A and independent Pass 2B (or Markdown) genuinely agree
+    md_vals = markdown_values or {}
+    candidate_values = dict(pass1_values)
+    confirmed_new_fields: set[str] = set()
+    for f in suspect_fields:
+        v1 = pass1_values.get(f)
+        v2a = res_2a.parsed_fields.get(f)
+        v2b = res_2b.parsed_fields.get(f) if res_2b is not None else None
+        vmd = md_vals.get(f)
+        ft = field_types.get(f, "str")
+        if v2a is None or f in res_2a.abstention_reasons:
+            continue
+        if not values_agree(v1, v2a, ft):
+            indep_agree_2b = (v2b is not None and (res_2b is not None and f not in res_2b.abstention_reasons) and values_agree(v2a, v2b, ft))
+            indep_agree_md = (vmd is not None and values_agree(v2a, vmd, ft))
+            if (indep_agree_2b or indep_agree_md) and _has_strong_reread_confidence(res_2a.token_confidences.get(f), 0.70):
+                candidate_values[f] = v2a
+                confirmed_new_fields.add(f)
+
+    # Re-evaluate deterministic verifiers on the candidate values
+    base_invs = [inv for inv in invariants if inv.rule_id not in {"gst_table_line_item_sum", "prompt_injection_detected"}]
+    extra_invs = [inv for inv in invariants if inv.rule_id in {"gst_table_line_item_sum", "prompt_injection_detected"}]
+    invariants_before_fail = sum(1 for i in base_invs if not i.passed and i.severity == "error")
+    rechecked_base = run_deterministic_verifiers(doc_type, candidate_values)
+    invariants_after_fail = sum(1 for i in rechecked_base if not i.passed and i.severity == "error")
+    candidate_improves_invariants = invariants_after_fail < invariants_before_fail
 
     updated_values = dict(pass1_values)
     updated_confs: Dict[str, TokenConfidence] = {}
     traces: Dict[str, EscalationTrace] = {}
-
-    if res_2b is None:
-        # Pass 2A only path (crisp scan OR Pass 2A already resolved a hard invariant)
-        for f in suspect_fields:
-            v1 = pass1_values.get(f)
-            v2a = res_2a.parsed_fields.get(f)
-            ft = field_types.get(f, "str")
-            abstained_2a = (v2a is None) or (f in res_2a.abstention_reasons)
-
-            if abstained_2a:
-                updated_values[f] = None
-                traces[f] = EscalationTrace(
-                    triggered=True,
-                    trigger_reasons=suspect_reasons[f],
-                    reread_value=None,
-                    enhanced_value=None,
-                    agreement_score=0.0,
-                    outcome="abstained",
-                )
-                continue
-
-            agree_1_2a = values_agree(v1, v2a, ft)
-            if f in resolved_2a_fields:
-                if agree_1_2a:
-                    updated_values[f] = v1
-                    outcome = "confirmed"
-                    agreement = 1.0
-                else:
-                    updated_values[f] = v2a
-                    outcome = "self_corrected"
-                    agreement = 0.85
-                tc_2a = res_2a.token_confidences.get(f)
-                if tc_2a is not None and tc_2a.source == "whitebox_logprobs":
-                    updated_confs[f] = tc_2a
-            elif agree_1_2a:
-                outcome = "confirmed"
-                agreement = 1.0
-                tc_2a = res_2a.token_confidences.get(f)
-                if tc_2a is not None and tc_2a.source == "whitebox_logprobs":
-                    updated_confs[f] = tc_2a
-            elif (
-                has_passed_strong_invariant_clean(f, invs_2a)
-                and _has_reasonable_confidence(res_2a.token_confidences.get(f))
-            ):
-                updated_values[f] = v2a
-                outcome = "self_corrected"
-                agreement = 0.85
-                tc_2a = res_2a.token_confidences.get(f)
-                if tc_2a is not None and tc_2a.source == "whitebox_logprobs":
-                    updated_confs[f] = tc_2a
-            else:
-                outcome = "disagreed"
-                agreement = 0.0
-
-            traces[f] = EscalationTrace(
-                triggered=True,
-                trigger_reasons=suspect_reasons[f],
-                reread_value=v2a,
-                enhanced_value=None,
-                agreement_score=agreement,
-                outcome=outcome,
-            )
-
-        final_invariants = run_deterministic_verifiers(doc_type, updated_values)
-        return updated_values, traces, updated_confs, final_invariants, gpu_calls
-
-    # Pass 2A + Pass 2B path (degraded scan where Pass 2A did not resolve a hard invariant)
-    candidate_values = dict(pass1_values)
-    for f in suspect_fields:
-        v2a = res_2a.parsed_fields.get(f)
-        v2b = res_2b.parsed_fields.get(f)
-        ft = field_types.get(f, "str")
-        if v2a is not None and v2b is not None and values_agree(v2a, v2b, ft):
-            candidate_values[f] = v2a
-        elif v2a is not None and has_passed_strong_invariant_clean(f, invs_2a):
-            # Never let Pass 2B overwrite a Pass 2A value that passed a strong hard invariant
-            candidate_values[f] = v2a
-
-    invariants_before_fail = sum(1 for i in invariants if not i.passed and i.severity == "error")
-    rechecked_invariants = run_deterministic_verifiers(doc_type, candidate_values)
-    invariants_after_fail = sum(1 for i in rechecked_invariants if not i.passed and i.severity == "error")
-    candidate_improves_invariants = invariants_after_fail < invariants_before_fail
-
-    # Also test Pass 2B alone to detect whether Pass 2B would fail an invariant that Pass 2A passed
-    candidate_2b = dict(pass1_values)
-    for f in suspect_fields:
-        v2b = res_2b.parsed_fields.get(f)
-        if v2b is not None and f not in res_2b.abstention_reasons:
-            candidate_2b[f] = v2b
-    invs_2b = run_deterministic_verifiers(doc_type, candidate_2b)
-    failed_err_2b_fields = {
-        fld
-        for inv in invs_2b
-        if not inv.passed and inv.severity == "error"
-        for fld in inv.fields_involved
-    }
+    has_injection = any(inv.rule_id == "prompt_injection_detected" and not inv.passed for inv in extra_invs)
 
     for f in suspect_fields:
         v1 = pass1_values.get(f)
         v2a = res_2a.parsed_fields.get(f)
-        v2b = res_2b.parsed_fields.get(f)
+        v2b = res_2b.parsed_fields.get(f) if res_2b is not None else None
+        vmd = md_vals.get(f)
         ft = field_types.get(f, "str")
-        abstained_2a = (v2a is None) or (f in res_2a.abstention_reasons)
-        abstained_2b = (v2b is None) or (f in res_2b.abstention_reasons)
 
-        # Protect a Pass 2A value that cleanly passed a strong hard invariant against a broken Pass 2B
-        pass2a_protected = (
-            not abstained_2a
-            and has_passed_strong_invariant_clean(f, invs_2a)
-            and (abstained_2b or f in failed_err_2b_fields or not values_agree(v2a, v2b, ft))
-            and _has_reasonable_confidence(res_2a.token_confidences.get(f))
-        )
-        if pass2a_protected:
-            agree_1_2a = values_agree(v1, v2a, ft)
-            if agree_1_2a:
-                updated_values[f] = v1
-                outcome = "confirmed"
-            else:
-                updated_values[f] = v2a
-                outcome = "self_corrected"
-            tc_2a = res_2a.token_confidences.get(f)
-            if tc_2a is not None and tc_2a.source == "whitebox_logprobs":
-                updated_confs[f] = tc_2a
-            traces[f] = EscalationTrace(
-                triggered=True,
-                trigger_reasons=suspect_reasons[f],
-                reread_value=v2a,
-                enhanced_value=v2b,
-                agreement_score=0.67,
-                outcome=outcome,
-            )
-            continue
+        abstained_2a = (v2a is None) or (f in res_2a.abstention_reasons)
+        abstained_2b = (res_2b is not None) and ((v2b is None) or (f in res_2b.abstention_reasons))
 
         if abstained_2a or abstained_2b:
             updated_values[f] = None
@@ -337,45 +349,58 @@ def run_adaptive_escalation(
                 trigger_reasons=suspect_reasons[f],
                 reread_value=v2a,
                 enhanced_value=v2b,
+                crop_region=crop_region,
+                markdown_value=vmd,
+                prompt_injection_detected=has_injection,
                 agreement_score=0.0,
                 outcome="abstained",
             )
             continue
 
         agree_1_2a = values_agree(v1, v2a, ft)
-        agree_1_2b = values_agree(v1, v2b, ft)
-        agree_2a_2b = values_agree(v2a, v2b, ft)
+        agree_1_2b = True if res_2b is None else values_agree(v1, v2b, ft)
+        agree_2a_2b = True if res_2b is None else values_agree(v2a, v2b, ft)
 
         if agree_1_2a and agree_1_2b:
-            agreement = 1.0
             outcome = "confirmed"
-            if f in res_2a.token_confidences and res_2a.token_confidences[f].source == "whitebox_logprobs":
-                updated_confs[f] = res_2a.token_confidences[f]
-        elif agree_2a_2b and not agree_1_2a:
-            agreement = 0.67
-            field_still_failing = any(
-                (not inv.passed and inv.severity == "error" and f in inv.fields_involved)
-                for inv in rechecked_invariants
-            )
-            if not field_still_failing and (candidate_improves_invariants or invariants_after_fail == 0):
-                updated_values[f] = v2a
-                outcome = "self_corrected"
-                if f in res_2a.token_confidences:
-                    updated_confs[f] = res_2a.token_confidences[f]
-            else:
-                outcome = "disagreed"
+            agreement = 1.0
+            tc_2a = res_2a.token_confidences.get(f)
+            if tc_2a is not None and tc_2a.source == "whitebox_logprobs":
+                updated_confs[f] = tc_2a
+        elif (
+            (f in confirmed_new_fields)
+            and (not has_injection)
+            and candidate_improves_invariants
+            and has_passed_strong_invariant_clean(f, rechecked_base)
+        ):
+            # Strict non-laundering rule: blind cropped Pass 2A + independent Pass 2B/Markdown agree
+            # AND strictly resolve a failed strong hard invariant with high confidence!
+            updated_values[f] = v2a
+            outcome = "self_corrected"
+            agreement = 0.85 if agree_2a_2b else 0.75
+            tc_2a = res_2a.token_confidences.get(f)
+            if tc_2a is not None and tc_2a.source == "whitebox_logprobs":
+                updated_confs[f] = tc_2a
         else:
-            agreement = 0.33 if (agree_1_2a or agree_1_2b) else 0.0
             outcome = "disagreed"
+            agreement = 0.33 if (agree_1_2a or agree_1_2b) else 0.0
 
         traces[f] = EscalationTrace(
             triggered=True,
             trigger_reasons=suspect_reasons[f],
             reread_value=v2a,
             enhanced_value=v2b,
+            crop_region=crop_region,
+            markdown_value=vmd,
+            prompt_injection_detected=has_injection,
             agreement_score=agreement,
             outcome=outcome,
         )
 
-    final_invariants = run_deterministic_verifiers(doc_type, updated_values)
-    return updated_values, traces, updated_confs, final_invariants, gpu_calls
+    refreshed_extra = [inv for inv in extra_invs if inv.rule_id != "gst_table_line_item_sum"]
+    if doc_type == DocumentType.GST_INVOICE and markdown_text:
+        refreshed_extra.extend(verify_gst_markdown_table(markdown_text, updated_values))
+    else:
+        refreshed_extra.extend(inv for inv in extra_invs if inv.rule_id == "gst_table_line_item_sum")
+    final_invariants = run_deterministic_verifiers(doc_type, updated_values) + refreshed_extra
+    return updated_values, traces, updated_confs, final_invariants, recorded_ms, gpu_calls

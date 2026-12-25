@@ -43,8 +43,8 @@ def _estimate_skew_degrees(gray_small: np.ndarray) -> float:
 
 def assess_scan_quality(
     image: Image.Image,
-    blur_hard_cutoff: float = 18.0,
-    blur_soft_cutoff: float = 55.0,
+    blur_hard_cutoff: float = 4.0,
+    blur_soft_cutoff: float = 50.0,
     min_ink_density: float = 0.004,
     max_ink_density: float = 0.85,
 ) -> ScanQualityReport:
